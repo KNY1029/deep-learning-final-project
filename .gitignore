@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+
+# Large raw / intermediate data (keep on local workstation)
+*chembl_37_id_smiles*
+chunks/
+*.zip
+*.tar.gz
+*.7z
+
+# Large model weights / docker images (keep on local workstation)
+*.pt
+*.ckpt
+*.bin
+*.safetensors
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
