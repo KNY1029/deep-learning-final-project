@@ -1,0 +1,9 @@
+﻿stage,count,rule
+Stage 0: ChEMBL ADMET-AI Raw,2897819,580 chunks from D:\dee-lerning\chembl_37_id_smiles\admet_results\chunks
+Stage 1: Valid ADMET-AI (status=ok),2897804,status == 'ok' (failed=15 recorded in failed_admet_rows.csv)
+Stage 2: Ro5 + MW + QED,1150333,"Lipinski==4, 200<=MW<=500, QED>=0.6"
+Stage 3: Oral Absorption & Solubility,532797,"HIA_Hou>=0.9, Bioavailability_Ma>=0.7, Solubility_AqSolDB>=-4.0"
+Stage 4: Low Toxicity (DILI/hERG/AMES/ClinTox),1720,"DILI<=0.2, hERG<=0.2, AMES<=0.2, ClinTox<=0.2 (deduplicated)"
+Stage 5: Bemis-Murcko Scaffold Representatives,927,Top 2 per scaffold by QED (747 unique scaffolds)
+Stage 6: Multi-Model Consensus Top 30 (for GNINA),30,Consensus across Tox21 GNN (GCN/GAT/AttentiveFP) + IBM MoLFormer-XL percentile ranks (no raw score summing)
+Stage 7: GNINA GPU Docking Completed (PDB 5Y2O),29,"GNINA v1.3.3 GPU (--autobox_ligand 8N6, exhaustiveness=8, seed=42) on Top 30 candidates (+2 controls)"

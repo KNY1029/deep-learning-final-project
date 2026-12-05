@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-04",
+  "disease": {
+    "name": "Type 2 Diabetes Mellitus",
+    "korean_name": "제2형 당뇨병",
+    "efo_id": "MONDO_0005148",
+    "url": "https://platform.opentargets.org/disease/MONDO_0005148"
+  },
+  "target": {
+    "symbol": "PPARG",
+    "name": "Peroxisome proliferator-activated receptor gamma",
+    "ensembl_id": "ENSG00000132170",
+    "uniprot_id": "P37231",
+    "open_targets_score": 0.861,
+    "direction": "Agonist (insulin sensitivity; novel scaffold with improved ADMET safety)",
+    "urls": {
+      "open_targets": "https://platform.opentargets.org/target/ENSG00000132170",
+      "uniprot": "https://www.uniprot.org/uniprotkb/P37231"
+    }
+  },
+  "pdb": {
+    "pdb_id": "5Y2O",
+    "url": "https://www.rcsb.org/structure/5Y2O",
+    "method": "X-RAY DIFFRACTION",
+    "resolution_angstrom": 1.801,
+    "organism": "Homo sapiens",
+    "mutation_count": 0,
+    "is_wild_type": true,
+    "ligand_id": "8N6",
+    "ligand_name": "(5S)-5-[[4-[2-(5-ethylpyridin-2-yl)ethoxy]phenyl]methyl]-1,3-thiazolidine-2,4-dione",
+    "ligand_common_name": "(S)-Pioglitazone",
+    "pocket_center_chain_a": {
+      "x": -48.350,
+      "y": -2.169,
+      "z": 78.208
+    },
+    "local_path": "experiment/pdb/5Y2O.pdb"
+  },
+  "excluded_class_examples": [
+    "Female pattern hair loss (LMS notice example)",
+    "NSCLC - EGFR / 1M17 (W13 class example)",
+    "Alzheimer's disease - BACE-1 (W11-2/W12 class example)"
+  ],
+  "compared_alternative": {
+    "symbol": "GCK",
+    "ensembl_id": "ENSG00000106633",
+    "open_targets_score": 0.868,
+    "reason_not_selected": "Fewer approved positive-control drugs and smaller ChEMBL activity dataset compared to PPARG"
+  }
+}
