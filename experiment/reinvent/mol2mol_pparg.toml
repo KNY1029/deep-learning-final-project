@@ -1,0 +1,12 @@
+run_type = "sampling"
+device = "cpu"
+
+[parameters]
+model_file = "D:/dee-lerning/REINVENT4_PubChem_Prior_Bundle/pubchem_ecfp4_with_count_with_rank_reinvent4_dict_voc.prior"
+smiles_file = "C:/Users/DS/NY/deep-learning/deep-learning-final-project/experiment/reinvent/seeds.smi"
+sample_strategy = "multinomial"
+temperature = 1.0
+output_file = "C:/Users/DS/NY/deep-learning/deep-learning-final-project/experiment/reinvent/mol2mol_raw_output.csv"
+num_smiles = 20
+unique_molecules = true
+randomize_smiles = true
