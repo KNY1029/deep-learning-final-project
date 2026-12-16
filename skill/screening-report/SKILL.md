@@ -3,61 +3,74 @@ name: screening-report
 description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가상 스크리닝)의 결과 검증 및 최종 보고서(report/final.docx, report/final.pdf) 작성 요청에 사용
 ---
 
-# PPARG Virtual Screening 기말 보고서 작성 및 검산 스킬
+# PPARG Virtual Screening 기말 보고서 작성 및 검산 스킬 (v2)
 
-## 1. 최우선 검증 규칙 (위반 시 즉시 중단)
+## 1. 최우선 검증 및 충돌 해결 규칙 (위반 시 즉시 중단)
 
-보고서를 작성하기 전에 **반드시 아래 실제 데이터 파일들을 모두 직접 읽고** 숫자를 대조해야 합니다. 파일이 누락되었거나 숫자가 불일치하면 **보고서 생성을 중단**하고 원인 파일을 보고하십시오.
-
-1. `experiment/target_selection.json` — 질병(`MONDO_0005148`), 타겟(`PPARG`, `P37231`), PDB(`5Y2O`, `1.801 Å`, Wild Type, 공결정 리간드 `8N6`)
-2. `experiment/counts.csv` — Stage 0(`2,897,819`) ~ Stage 7(`29`) 단계별 후보 수
-3. `experiment/audit.csv` — `selected_representative == True` 행 수(`927`)가 `counts.csv`의 Stage 5 수(`927`)와 정확히 일치하는지 확인
-4. `experiment/failed_admet_rows.csv` — ADMET-AI 실패 행 수(`15`) 확인 (`2,897,819 == 2,897,804 + 15`)
-5. `experiment/step5_gnina_results.csv` — 양성 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) 및 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`) 확인
-6. `experiment/step5_final_priority_candidates.csv` — 엄격 도킹 필터(`Affinity <= -6.0`, `CNNscore >= 0.70`, `CNNaffinity >= 6.0`) 통과 최종 우선 검토 후보 5종 확인
-7. `experiment/step6_reinvent_validated_top10.csv` — REINVENT4 생성 상위 10종 순환 검증 결과 확인
-8. 시각화 이미지 4종 존재 확인:
-   - `experiment/figures/fig1_screening_funnel.png`
-   - `experiment/figures/fig2_multimodel_consensus.png`
-   - `experiment/figures/fig3_gnina_docking_comparison.png`
-   - `experiment/figures/fig4_final_structures.png`
-
----
-
-## 2. 절대 금지 사항 (Slop 및 과장 해석 방지)
-
-- **파일에 없는 숫자·ID·SMILES를 지어내지 않는다.** 모든 수치는 `experiment/` CSV/JSON 원문에서 직접 인용한다.
-- **단위가 다른 raw score를 임의로 합산하지 않는다.** (ADMET 확률, GNN logit/prob, MoLFormer 코사인 유사도, GNINA Vina Affinity/CNNscore는 각각 별도 열과 단위로 표기한다.)
-- **과장 해석 금지**: 최종 후보를 *"실제 약효가 입증되었다"* 또는 *"안전하다"*라고 쓰지 말고, 반드시 **"모델 예측 기준 우선 검토 후보"**로 표현한다.
-- **실패·제외 기록 누락 금지**: ADMET-AI 실패 `15`건과 GNINA 3D 임베딩 실패 `1`건(`CHEMBL2373953`), 그리고 REINVENT4 생성 분자의 ADMET 7종 동시 미통과(`pass_admet_filter=False`) 한계를 숨기지 않고 명시한다.
+1. **파일 간 충돌 시 우선순위**:
+   - 항상 **`experiment/` 폴더의 원본 CSV/JSON 파일이 최우선**이다.
+   - `docs/` 요약 문서와 `experiment/` 원본 데이터가 충돌하면 `experiment/` 원자료를 기준으로 삼고, 즉시 불일치를 보고한 뒤 보고서 생성을 중단한다.
+2. **사전 자동 검증 실행**:
+   - 가능하면 보고서 작성 전 `scripts/verify_pipeline_all.py`를 실행해 `OVERALL VERIFICATION: ALL PASS`를 확인한다.
+3. **필수 입력 파일 존재 및 수치 대조 (누락 또는 불일치 시 즉시 중단)**:
+   - `experiment/target_selection.json` — 질병(`MONDO_0005148`), 타겟(`PPARG`, `P37231`), PDB(`5Y2O`, `1.801 Å`, Wild Type, 공결정 리간드 `8N6`)
+   - `experiment/counts.csv` — Stage 0(`2,897,819`) ~ Stage 7(`29`) 단계별 후보 수
+   - `experiment/audit.csv` — `selected_representative == True` 행 수(`927`) == `counts.csv` Stage 5 수(`927`)
+   - `experiment/failed_admet_rows.csv` — ADMET-AI 실패 행 수(`15`), `2,897,819 == 2,897,804 + 15`
+   - `experiment/step5_gnina_results.csv` — 양성 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) + 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`)
+   - `experiment/step5_final_priority_candidates.csv` — 엄격 도킹 필터(`Affinity <= -6.0`, `CNNscore >= 0.70`, `CNNaffinity >= 6.0`) 통과 최종 우선 검토 후보 `5`종
+   - `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv` — REINVENT4 생성 후 평가된 상위 10종(엄격 7종 ADMET 동시 통과 `0`종, 항목별 탈락 사유 포함)
+   - 시각화 이미지 4종 존재 확인:
+     - `experiment/figures/fig1_screening_funnel.png`
+     - `experiment/figures/fig2_multimodel_consensus.png`
+     - `experiment/figures/fig3_gnina_docking_comparison.png`
+     - `experiment/figures/fig4_final_structures.png`
 
 ---
 
-## 3. 보고서 필수 구성 및 서식 규격
+## 2. 모델별 점수 정의·방향·Consensus 계산 규칙 (보고서 본문 필수 명시)
 
-- **출력 파일**: `report/final.docx` (필수) 및 `report/final.pdf` (가능 시 변환)
-- **분량 및 서식**:
-  - **최대 20장 이내** (동점 시 짧고 명료한 보고서에 가산점이 있으므로 **8~12쪽** 내외로 핵심 표·그림 중심 구성)
-  - **본문 글자 크기: `11pt` 고정**
-  - 장황한 서술을 줄이고 **표 + 4개 시각화 그림(`fig1`~`fig4`)**을 중심으로 간결하게 작성
+- **ADMET-AI (Chemprop GNN)**:
+  - `HIA_Hou`, `Bioavailability_Ma`: 높을수록 유리(≥ 0.9, ≥ 0.7). `Solubility_AqSolDB`: logS(≥ -4.0).
+  - `DILI`, `hERG`, `AMES`, `ClinTox`: 독성 예측 확률, **낮을수록 유리**(≤ 0.2).
+- **DGL-LifeSci Tox21 GNN 3종 (`NR-PPAR-gamma`, index 6)**:
+  - `GCN` (단순 그래프 합성곱), `GAT` (노드 어텐션), `AttentiveFP` (엣지 특성 + GRU Readout) — 서로 다른 메시지 전달 구조로 예측 다양성 확보.
+  - Tox21 데이터셋의 극심한 클래스 불균형으로 절대 확률값은 낮게 분포하므로, 절대 임계값이 아닌 **후보 927개 내 백분위 순위(`pct_rank`)**로 비교한다.
+- **IBM `MoLFormer-XL` (`ibm-research/MoLFormer-XL-both-10pct`)**:
+  - 768차원 화학 언어모델 임베딩 공간에서 양성 대조군(`Pioglitazone`, `Rosiglitazone`)과의 코사인 유사도 최댓값(`molformer_cos_max_ctrl`)을 계산. 높을수록 기준 약물과 화학적 표현 공간이 유사함을 의미.
+- **Consensus Top 30 선별 및 동률 처리**:
+  - 단위가 다른 raw score를 **절대 합산하지 않는다.**
+  - 4개 모델(`GCN`, `GAT`, `AttentiveFP`, `MoLFormer-XL`)의 백분위 순위를 기준으로: ① 상위 30%(`pct_rank >= 0.70`) 포함 모델 수 내림차순 → ② 최악 순위(`min_pct_rank`) 내림차순 → ③ 중앙 순위(`median_pct_rank`) 내림차순 → ④ 동률 시 `chembl_id` 오름차순으로 상위 30개를 선정.
+- **GNINA v1.3.3 (3D CNN GPU, `PDB 5Y2O`)**:
+  - `gnina_affinity_kcal`: Vina 결합 에너지(음수로 더 작을수록 유리, 양수는 입체 충돌로 제외).
+  - `gnina_cnn_pose_score`: 포즈 신뢰도(0~1, 높을수록 유리). `gnina_cnn_affinity`: CNN 예측 친화도(높을수록 유리).
+- **REINVENT4 (Mol2Mol) 생성 후 평가 결과**:
+  - **"성공 후보"가 아니라 "생성 후 평가된 분자"**로 표현한다.
+  - 10종 중 `REINV_011` 등은 도킹 점수가 부모보다 개선되었으나, 10종 모두 엄격한 7종 ADMET 기준을 동시에 통과하지 못했으므로(`pass_admet_filter=False`) `step6_reinvent_failure_summary.csv`의 항목별 탈락 원인을 그대로 명시한다.
 
-### 필수 섹션 구성
-1. **요약 (Executive Summary)**: 질병–타겟–PDB 한 줄 요약, 전체 축소 수(`2,897,819 → 5`), REINVENT4 확장 결과 요약.
-2. **질병·타겟 단백질 및 3D 구조 선정**:
-   - 수업 예시(여성 탈모, EGFR, BACE-1) 제외 근거
-   - 제2형 당뇨병(`MONDO_0005148`) 및 `PPARG` (`P37231`, Open Targets Score `0.861`) 선정 이유 (`GCK` 대비 비교 포함)
-   - RCSB PDB `5Y2O` (`1.801 Å`, Human WT, 변이 0개, 공결정 리간드 `8N6` = *(S)-Pioglitazone*, 포켓 중심 좌표) 및 공식 근거 URL 기재.
-3. **Virtual Screening 파이프라인 및 모델 선정 이유 (자원 제약 고려)**:
-   - 4가지 서로 다른 딥러닝 아키텍처 조합: **ADMET-AI (Chemprop GNN)** → **DGL-LifeSci Tox21 GNN 3종 (GCN/GAT/AttentiveFP)** + **IBM `MoLFormer-XL` (Transformer)** → **GNINA v1.3.3 (3D CNN GPU)** → **REINVENT4 (Mol2Mol 생성 모델)**.
-   - 289만 개 전체에 3D 도킹을 직접 돌릴 수 없는 계산 자원 제약을 해결하기 위한 단계별 깔때기(Funnel) 설계 설명 + **`fig1_screening_funnel.png`** 삽입.
-   - 단계별 후보 수 변화표 (`counts.csv` 기반) 및 실패 행 기록(`15`건 + `1`건).
-4. **다중 모델 일치 선별 및 GNINA 3D 도킹 결과**:
-   - 927개 골격 대표에 대한 GNN 3종 + IBM `MoLFormer-XL` 다중 모델 일치 선별 + **`fig2_multimodel_consensus.png`** 삽입.
-   - 양성 대조군(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) 검증 결과 및 최종 우선 검토 후보 5종(`CHEMBL5314241`, `CHEMBL358058`, `CHEMBL142221`, `CHEMBL184599`, `CHEMBL1077087`) 상세 비교표 + **`fig3_gnina_docking_comparison.png`**, **`fig4_final_structures.png`** 삽입.
-   - `CHEMBL358058`과 `CHEMBL142221`이 입체이성질체 관계임에도 도킹 점수 차이를 보이는 구조적 특징 간단 언급.
-5. **REINVENT4 기반 화학 공간 확장 및 순환 검증**:
-   - 최상위 3종 Seed → 신규 유효 분자 49종 생성 (49/49 Ro5 통과, `REINV_020` 등 QED 상승).
-   - 상위 10종 ADMET-AI + GNINA 순환 검증 결과: `REINV_011` (`Aff -7.58`, `CNNscore 0.8764`) 등 도킹 개선 사례와 동시에, 10종 모두 엄격한 7종 ADMET 동시 기준은 미통과하여 순환 검증이 필수적임을 객관적으로 서술.
-6. **한계점 및 향후 연구 방향**:
-   - 모든 수치는 모델 예측값이며 실험적 효능·안전성 검증(in vitro/in vivo)이 아님.
-   - 단일 정적 PDB 구조(`5Y2O`) 기반 도킹의 한계(단백질 유연성 미반영), Tox21 데이터 불균형에 따른 확률 보정(calibration) 한계 명시.
+---
+
+## 3. 절대 금지 사항 (과장 해석 및 Slop 방지)
+
+- 파일에 없는 숫자·ID·SMILES를 지어내지 않는다.
+- 단위가 다른 raw score를 임의로 합산하지 않는다.
+- 모든 결과와 결론에서 **"실제 약효 입증" / "안전함"** 표현을 금지하고, **"모델 예측 기준 우선 검토 후보"**로 반복 명시한다.
+- 실패 행(`ADMET 15건`, `GNINA 3D 임베딩 1건: CHEMBL2373953`)과 REINVENT4 ADMET 탈락 사실을 숨기지 않는다.
+
+---
+
+## 4. 보고서 필수 구성 및 종료 조건 (완료 기준)
+
+- **출력 파일**: `report/final.docx` (필수) 및 `report/final.pdf` (가능 시)
+- **필수 섹션**:
+  1. 요약 (Executive Summary)
+  2. 질병·타겟 단백질(`PPARG`) 및 3D 구조(`5Y2O`) 선정 근거 (수업 예시 제외, `GCK` 비교, 공식 URL)
+  3. Virtual Screening 파이프라인 및 모델 선정 이유 (자원 제약 고려, `fig1_screening_funnel.png`, `counts.csv` 표)
+  4. 다중 모델 일치 선별 및 GNINA 3D 도킹 결과 (`fig2`, `fig3`, `fig4`, 대조군 검증, 최종 5종 비교표, `CHEMBL358058`/`CHEMBL142221` 입체이성질체 특징)
+  5. REINVENT4 화학 공간 확장 및 순환 평가 결과 (`step6_reinvent_evaluated_top10.csv` 및 `step6_reinvent_failure_summary.csv` 기반 탈락 원인 분석)
+  6. 한계점 및 향후 연구 방향 (모델 예측 한계, 정적 구조 도킹 한계, Tox21 보정 한계)
+- **종료 조건 (보고서 생성 후 반드시 자체 점검)**:
+  - [ ] `report/final.docx`가 정상 생성되었고 본문 글자 크기가 **`11pt`로 고정**되었는가?
+  - [ ] 전체 분량이 **20쪽 이내**(권장 8~14쪽)인가?
+  - [ ] `fig1`~`fig4` 4개 그림이 모두 깨지지 않고 삽입되었는가?
+  - [ ] 보고서 내 모든 숫자(`2,897,819`, `927`, `30`, `29`, `5`, `15`, `1`, `49`, `10`)와 후보 ID가 `experiment/` 원본 CSV와 100% 일치하는가?

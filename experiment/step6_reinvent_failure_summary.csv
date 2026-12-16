@@ -1,0 +1,8 @@
+﻿endpoint,rule,failed_count_out_of_10
+hERG,<= 0.2,10
+ClinTox,<= 0.2,5
+DILI,<= 0.2,3
+AMES,<= 0.2,1
+Solubility_AqSolDB,>= -4.0,0
+HIA_Hou,>= 0.9,0
+Bioavailability_Ma,>= 0.7,0
