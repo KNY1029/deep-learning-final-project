@@ -1,95 +1,71 @@
 ---
 name: screening-report
 description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가상 스크리닝)의 결과 검증 및 최종 보고서(report/final.docx, report/final.pdf) 작성 요청에 사용
+recommended_model: solar-pro4
+reasoning_effort: medium
+context_window: max
 ---
 
-# PPARG Virtual Screening 기말 보고서 작성 및 검산 스킬 (v3)
+# AI딥러닝 기초 기말 프로젝트 보고서 작성 Skill (Solar Pro 4 재현용)
 
-## 0. 재현 실행 환경 명시 (Reproducibility Metadata)
+## 1. 목적 및 절대 원칙
+- 이 Skill은 **Solar Pro 4 (`recommended_model: solar-pro4`, `reasoning_effort: medium`, `context_window: max`)**가 로컬 `experiment/` 결과 파일만을 근거로 최종 보고서(`report/final.docx`)를 재현 생성하기 위한 지침서입니다.
+- **보고서 본문을 사람이 직접 수정하지 않고**, 문체·분량·논리가 부족하면 이 `SKILL.md` 또는 후처리 스크립트를 수정해 재생성합니다.
+- `docs/` 요약 문서와 `experiment/` 원본 CSV/JSON이 충돌하면 **항상 `experiment/` 원자료를 최우선**으로 삼고 불일치를 보고한 뒤 중단합니다.
 
-- **권장 실행 모델**: `solar-pro4` (Upstage Solar Pro 4)
-- **추론(Reasoning) 레벨**: `high` *(안정성 및 출력 완결성 검증 완료)*
-- **컨텍스트(Context)**: 최대(max)
-- **수치 표기 고정 규칙** *(재생성 시 표기 편차 최소화)*:
-  - 후보 수: 천 단위 쉼표 정수 (`2,897,819`, `927`, `30`, `29`, `5`)
-  - `Vina Affinity`: 소수점 2자리 (`-7.77`)
-  - `CNN Pose Score`: 소수점 4자리 (`0.8671`)
-  - `CNN Affinity`: 소수점 3자리 (`6.394`)
-  - `QED`, `DILI`, `hERG`, `AMES`, `ClinTox`, `MoLFormer 유사도`: 소수점 3자리 (`0.044`)
+## 2. 필수 입력 파일 확인 (누락 또는 불일치 시 즉시 중단)
+보고서 작성 전 `scripts/verify_pipeline_all.py` 실행 또는 아래 파일 대조를 통해 모든 파일 존재 및 수치 일치를 확인합니다.
+- `experiment/target_selection.json`: `MONDO_0005148`, `PPARG` (`P37231`, OT `0.861`), `PDB 5Y2O` (`1.801 Å`, WT, 리간드 `8N6`)
+- `experiment/counts.csv`: Stage 0(`2,897,819`) ~ Stage 7(`29`)
+- `experiment/audit.csv`: `selected_representative == True` 행 수(`927`) == `counts.csv` Stage 5(`927`)
+- `experiment/failed_admet_rows.csv`: 실패 `15`건 (`2,897,819 == 2,897,804 + 15`)
+- `experiment/step5_gnina_results.csv`: 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) + 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`)
+- `experiment/step5_final_priority_candidates.csv`: 엄격 도킹 필터 통과 최종 우선 검토 후보 `5`종
+- `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv`: REINVENT4 생성 후 평가된 상위 10종 (엄격 7종 ADMET 동시 통과 `0`종, 항목별 탈락 원인 포함)
+- 시각화 이미지 6종 (`experiment/figures/`): `fig1_screening_funnel.png`, `fig2_multimodel_consensus.png`, `fig3_gnina_docking_comparison.png`, `fig4_final_structures.png`, `fig5_admet_safety_profile.png`, `fig6_reinvent_tradeoff.png`
 
-## 1. 최우선 검증 및 충돌 해결 규칙 (위반 시 즉시 중단)
+## 3. 수치 표기·해석 및 디자인 규칙
+- **수치 표기 고정**: 후보 수 천 단위 쉼표 정수, `Vina Aff` 소수점 2자리, `CNN Score` 4자리, `CNN Aff` 3자리, `QED/DILI/hERG/AMES/ClinTox/MoLFormer` 3자리.
+- **절대 금지**: 파일에 없는 수치/ID 창작 금지, 단위 다른 raw score 임의 합산 금지, 과장·광고성 표현(`100%`, `완벽한`, `실제 약효 입증`, `안전함`) 금지 → 반드시 **"모델 예측 기준 우선 검토 후보"**로 표기.
+- **Word 타이포그래피 & 표 규칙 (학술지 표준)**:
+  - **본문 글자 크기 `11pt` 고정**, 분량 **20쪽 이하** (권장 9~14쪽), **문단은 1~3문장 이하**로 압축.
+  - 제목(H1/H2)은 진한 먹색/진회색(`#1A1A1A` / `#2D3748`), 표 헤더만 연한 중립 회색(`#E8EAED`) + 짙은 먹색 굵은 글씨(`#1A1A1A`), 본문 행은 순백색(`#FFFFFF`).
+  - 표 열 수는 **최대 7개 이내**, 세부 표는 **대표 10행 이하**, 행 쪼개짐 방지(`cantSplit`) 및 제목·그림 `keep_with_next` 적용.
+- **시각화 규칙 (`scientific-visualization` 표준)**: Okabe-Ito 색맹 안전 팔레트, 상·우측 테두리 제거(`despine`), `layout="constrained"`, 300 DPI, Word 삽입 너비 `6.2"` 가운데 정렬 + 이탤릭 캡션, 6종 그림 전체 삽입 확인.
 
-1. **파일 간 충돌 시 우선순위**:
-   - 항상 **`experiment/` 폴더의 원본 CSV/JSON 파일이 최우선**이다.
-   - `docs/` 요약 문서와 `experiment/` 원본 데이터가 충돌하면 `experiment/` 원자료를 기준으로 삼고, 즉시 불일치를 보고한 뒤 보고서 생성을 중단한다.
-2. **사전 자동 검증 실행**:
-   - 가능하면 보고서 작성 전 `scripts/verify_pipeline_all.py`를 실행해 `OVERALL VERIFICATION: ALL PASS`를 확인한다.
-3. **필수 입력 파일 존재 및 수치 대조 (누락 또는 불일치 시 즉시 중단)**:
-   - `experiment/target_selection.json` — 질병(`MONDO_0005148`), 타겟(`PPARG`, `P37231`), PDB(`5Y2O`, `1.801 Å`, Wild Type, 공결정 리간드 `8N6`)
-   - `experiment/counts.csv` — Stage 0(`2,897,819`) ~ Stage 7(`29`) 단계별 후보 수
-   - `experiment/audit.csv` — `selected_representative == True` 행 수(`927`) == `counts.csv` Stage 5 수(`927`)
-   - `experiment/failed_admet_rows.csv` — ADMET-AI 실패 행 수(`15`), `2,897,819 == 2,897,804 + 15`
-   - `experiment/step5_gnina_results.csv` — 양성 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) + 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`)
-   - `experiment/step5_final_priority_candidates.csv` — 엄격 도킹 필터(`Affinity <= -6.0`, `CNNscore >= 0.70`, `CNNaffinity >= 6.0`) 통과 최종 우선 검토 후보 `5`종
-   - `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv` — REINVENT4 생성 후 평가된 상위 10종(엄격 7종 ADMET 동시 통과 `0`종, 항목별 탈락 사유 포함)
-   - 시각화 이미지 6종 존재 확인:
-     - `experiment/figures/fig1_screening_funnel.png`
-     - `experiment/figures/fig2_multimodel_consensus.png`
-     - `experiment/figures/fig3_gnina_docking_comparison.png`
-     - `experiment/figures/fig4_final_structures.png`
-     - `experiment/figures/fig5_admet_safety_profile.png`
-     - `experiment/figures/fig6_reinvent_tradeoff.png`
+## 4. 절·문단별 상세 청사진 (Section-by-Section Blueprint)
 
----
+### 1. 요약 (Executive Summary)
+- **문단 1 (2~3문장)**: 제2형 당뇨병(`MONDO_0005148`) 타겟 `PPARG`(`P37231`, `PDB 5Y2O`) 대상으로 ChEMBL `2,897,819`개 화합물에서 다단계 딥러닝 가상 스크리닝을 수행해 모델 기준 우선 검토 후보 `5`종을 도출하고, REINVENT4로 `49`종 신규 구조를 탐색·재평가한 전체 결과를 요약.
 
-## 2. 모델별 점수 정의·방향·Consensus 계산 규칙 (보고서 본문 필수 명시)
+### 2. 질병·타겟 단백질(PPARG) 및 3D 구조(5Y2O) 선정 근거
+- **문단 1 (2~3문장)**: 수업 예시(여성 탈모, EGFR, BACE-1) 제외 원칙과 제2형 당뇨병 경구 치료제 개발에서 Ro5·ADMET(DILI·hERG 회피) 필터링의 타당성 서술.
+- **표 1 (열 ≤ 6)**: `GCK`(OT `0.868`) vs `PPARG`(OT `0.861`, 최종 선정) 비교표 + 공식 근거 URL(Open Targets, UniProt `P37231`, RCSB PDB `5Y2O`).
+- **문단 2 (2문장)**: `PDB 5Y2O` (`1.801 Å`, *Homo sapiens*, Wild Type 변이 0개, 공결정 리간드 `8N6` = *(S)-Pioglitazone*, Chain A 포켓 중심 `(-48.350, -2.169, 78.208)`) 선정 이유.
 
-- **ADMET-AI (Chemprop GNN)**:
-  - `HIA_Hou`, `Bioavailability_Ma`: 높을수록 유리(≥ 0.9, ≥ 0.7). `Solubility_AqSolDB`: logS(≥ -4.0).
-  - `DILI`, `hERG`, `AMES`, `ClinTox`: 독성 예측 확률, **낮을수록 유리**(≤ 0.2).
-- **DGL-LifeSci Tox21 GNN 3종 (`NR-PPAR-gamma`, index 6)**:
-  - `GCN` (단순 그래프 합성곱), `GAT` (노드 어텐션), `AttentiveFP` (엣지 특성 + GRU Readout) — 서로 다른 메시지 전달 구조로 예측 다양성 확보.
-  - Tox21 데이터셋의 극심한 클래스 불균형으로 절대 확률값은 낮게 분포하므로, 절대 임계값이 아닌 **후보 927개 내 백분위 순위(`pct_rank`)**로 비교한다.
-- **IBM `MoLFormer-XL` (`ibm-research/MoLFormer-XL-both-10pct`)**:
-  - 768차원 화학 언어모델 임베딩 공간에서 양성 대조군(`Pioglitazone`, `Rosiglitazone`)과의 코사인 유사도 최댓값(`molformer_cos_max_ctrl`)을 계산. 높을수록 기준 약물과 화학적 표현 공간이 유사함을 의미.
-- **Consensus Top 30 선별 및 동률 처리**:
-  - 단위가 다른 raw score를 **절대 합산하지 않는다.**
-  - 4개 모델(`GCN`, `GAT`, `AttentiveFP`, `MoLFormer-XL`)의 백분위 순위를 기준으로: ① 상위 30%(`pct_rank >= 0.70`) 포함 모델 수 내림차순 → ② 최악 순위(`min_pct_rank`) 내림차순 → ③ 중앙 순위(`median_pct_rank`) 내림차순 → ④ 동률 시 `chembl_id` 오름차순으로 상위 30개를 선정.
-- **GNINA v1.3.3 (3D CNN GPU, `PDB 5Y2O`)**:
-  - `gnina_affinity_kcal`: Vina 결합 에너지(음수로 더 작을수록 유리, 양수는 입체 충돌로 제외).
-  - `gnina_cnn_pose_score`: 포즈 신뢰도(0~1, 높을수록 유리). `gnina_cnn_affinity`: CNN 예측 친화도(높을수록 유리).
-- **REINVENT4 (Mol2Mol) 생성 후 평가 결과**:
-  - **"성공 후보"가 아니라 "생성 후 평가된 분자"**로 표현한다.
-  - 10종 중 `REINV_011` 등은 도킹 점수가 부모보다 개선되었으나, 10종 모두 엄격한 7종 ADMET 기준을 동시에 통과하지 못했으므로(`pass_admet_filter=False`) `step6_reinvent_failure_summary.csv`의 항목별 탈락 원인을 그대로 명시한다.
+### 3. Virtual Screening 파이프라인 및 모델 선정 이유
+- **문단 1 (2~3문장)**: 계산 자원 제약(289만 건 전체에 3D 도킹 불가)을 고려한 4종 아키텍처 깔때기 설계(ADMET-AI Chemprop GNN → Tox21 GNN 3종 + IBM `MoLFormer-XL` Transformer → GNINA v1.3.3 3D CNN GPU → REINVENT4 Mol2Mol).
+- **그림 1**: `fig1_screening_funnel.png`
+- **표 2 (열 ≤ 4)**: `counts.csv` 기반 Stage 0(`2,897,819`) ~ Final(`5`) 단계별 후보 수 및 필터 규칙 표 (실패 기록: ADMET `15`건, GNINA 3D 임베딩 `1`건 `CHEMBL2373953` 명시).
 
----
+### 4. 다중 모델 일치 선별 및 GNINA 3D 도킹 결과
+- **문단 1 (2~3문장)**: 927개 골격 대표(`747`개 고유 골격)에 대한 Tox21 GNN 3종(`GCN`/`GAT`/`AttentiveFP`, `NR-PPAR-gamma`) 및 IBM `MoLFormer-XL` 코사인 유사도 정의, raw score 합산 없는 백분위 순위 기반 Consensus Top 30(동률 시 `chembl_id` 오름차순) 규칙 설명.
+- **그림 2**: `fig2_multimodel_consensus.png`
+- **문단 2 (2~3문장)**: 양성 대조군 `PIOGLITAZONE_CTRL`(`-7.62`, `0.9496`, `7.470`)·`ROSIGLITAZONE_CTRL`(`-6.49`, `0.9184`, `6.343`) 포켓 검증 및 입체 충돌(`Affinity > 0`) 제외 기준(`Aff ≤ -6.0`, `CNNscore ≥ 0.70`, `CNNaff ≥ 6.0`) 설명. `CHEMBL358058`과 `CHEMBL142221`의 입체이성질체 관계와 도킹 점수 차이 언급.
+- **표 3 (열 ≤ 7)**: 양성 대조군 2종 + 최종 우선 검토 후보 5종(`CHEMBL5314241`, `CHEMBL358058`, `CHEMBL142221`, `CHEMBL184599`, `CHEMBL1077087`) 핵심 비교표 (`ID`, `Vina Aff`, `CNN Score`, `CNN Aff`, `QED`, `DILI`, `hERG`).
+- **그림 3**: `fig3_gnina_docking_comparison.png`
+- **그림 4**: `fig4_final_structures.png`
+- **그림 5**: `fig5_admet_safety_profile.png`
 
-## 3. 절대 금지 사항 (과장 해석 및 Slop 방지)
+### 5. REINVENT4 화학 공간 확장 및 순환 평가 결과
+- **문단 1 (2~3문장)**: 최상위 3종 Seed → 신규 유효 분자 `49`종 생성(`49/49` Ro5 통과) 후 상위 `10`종을 ADMET-AI + GNINA로 재평가한 결과 설명. **"생성 후 평가된 분자"**로 표기하며, `REINV_011`(`Aff -7.58`, `CNNscore 0.8764`) 등 도킹 개선 사례와 동시에 `10/10` 모두 `hERG > 0.2`로 엄격 7종 ADMET 동시 기준은 미통과(`pass_admet_filter=False`)한 반례를 투명하게 서술.
+- **표 4 (열 ≤ 7)**: `step6_reinvent_evaluated_top10.csv` 상위 10종 평가 요약표 (`ID`, `부모`, `Vina Aff`, `CNN Score`, `DILI`, `hERG`, `탈락 항목 수`).
+- **그림 6**: `fig6_reinvent_tradeoff.png`
 
-- 파일에 없는 숫자·ID·SMILES를 지어내지 않는다.
-- 단위가 다른 raw score를 임의로 합산하지 않는다.
-- 모든 결과와 결론에서 **"실제 약효 입증" / "안전함"** 표현을 금지하고, **"모델 예측 기준 우선 검토 후보"**로 반복 명시한다.
-- 실패 행(`ADMET 15건`, `GNINA 3D 임베딩 1건: CHEMBL2373953`)과 REINVENT4 ADMET 탈락 사실을 숨기지 않는다.
+### 6. 한계점 및 향후 연구 방향
+- **문단 1 (3개 짧은 불릿)**: ① 모델 예측값의 한계(실제 in vitro/in vivo 효능·안전성 아님), ② Tox21 클래스 불균형에 따른 확률 보정 한계 및 단일 정적 PDB(`5Y2O`) 도킹의 단백질 유연성 미반영, ③ 향후 분자동역학(MD) 시뮬레이션 및 `hERG` 페널티를 반영한 REINVENT4 강화학습 최적화 방향.
 
----
-
-## 4. 보고서 필수 구성 및 종료 조건 (완료 기준)
-
-- **출력 파일**: `report/final.docx` (필수) 및 `report/final.pdf` (가능 시)
-- **표 디자인 규칙 (학술지 표준 — AI 티 방지)**:
-  - 모든 Word 표의 **제목 행(Header)만 연한 중립 회색(`#E8EAED`) + 짙은 먹색 굵은 글씨(`#1A1A1A`)**, **본문 행은 순백색(`#FFFFFF`)**으로 구성한다. (진한 파란색 헤더 및 줄무늬 금지)
-  - 워드에서 셀 글자가 세로로 줄바꿈되지 않도록 **모든 표의 열 수는 최대 7~8개 이내**로 간결하게 구성한다.
-- **시각화 디자인 규칙 (`scientific-visualization` 표준)**:
-  - `matplotlib` 그림은 **색맹 안전 학술지 팔레트(Okabe-Ito)**, 상·우측 테두리 제거(`despine`), `layout="constrained"`, 흰색 배경, **300 DPI** 고해상도로 출력한다.
-- **필수 섹션**:
-  1. 요약 (Executive Summary)
-  2. 질병·타겟 단백질(`PPARG`) 및 3D 구조(`5Y2O`) 선정 근거 (수업 예시 제외, `GCK` 비교, 공식 URL)
-  3. Virtual Screening 파이프라인 및 모델 선정 이유 (자원 제약 고려, `fig1_screening_funnel.png`, `counts.csv` 표)
-  4. 다중 모델 일치 선별 및 GNINA 3D 도킹 결과 (`fig2`, `fig3`, `fig4`, 대조군 검증, 최종 5종 비교표, `CHEMBL358058`/`CHEMBL142221` 입체이성질체 특징)
-  5. REINVENT4 화학 공간 확장 및 순환 평가 결과 (`step6_reinvent_evaluated_top10.csv` 및 `step6_reinvent_failure_summary.csv` 기반 탈락 원인 분석)
-  6. 한계점 및 향후 연구 방향 (모델 예측 한계, 정적 구조 도킹 한계, Tox21 보정 한계)
-- **종료 조건 (보고서 생성 후 반드시 자체 점검)**:
-  - [ ] `report/final.docx`가 정상 생성되었고 본문 글자 크기가 **`11pt`로 고정**되었는가?
-  - [ ] 전체 분량이 **20쪽 이내**(권장 8~14쪽)인가?
-  - [ ] `fig1`~`fig4` 4개 그림이 모두 깨지지 않고 삽입되었는가?
-  - [ ] 보고서 내 모든 숫자(`2,897,819`, `927`, `30`, `29`, `5`, `15`, `1`, `49`, `10`)와 후보 ID가 `experiment/` 원본 CSV와 100% 일치하는가?
+## 5. 생성 후 자동 검증 절차 (종료 조건)
+1. `report/final.docx` 본문 `11pt` 고정, 전체 **20쪽 이하** 확인.
+2. 삽입된 그림 수 == **6개** (`fig1`~`fig6`), 표 헤더 `#E8EAED` / 본문 `#FFFFFF` 확인.
+3. 보고서 내 모든 핵심 수치(`2,897,819`, `927`, `30`, `29`, `5`, `15`, `1`, `49`, `10`) 및 후보 ID가 `experiment/` 원본 CSV와 일치하는지 확인.

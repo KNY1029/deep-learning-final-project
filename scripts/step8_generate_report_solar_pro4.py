@@ -112,7 +112,7 @@ def call_solar_pro4(api_key, ctx):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        "reasoning_effort": "high",
+        "reasoning_effort": "medium",
         "temperature": 0.2,
         "max_tokens": 16384,
     }
@@ -191,12 +191,13 @@ def md_to_docx(md_text, out_docx):
                 p_img.paragraph_format.space_before = Pt(6)
                 p_img.paragraph_format.space_after = Pt(2)
                 p_img.paragraph_format.keep_with_next = True
-                p_img.add_run().add_picture(fpath, width=Inches(5.8))
+                p_img.add_run().add_picture(fpath, width=Inches(6.2))
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_cap.paragraph_format.space_after = Pt(8)
                 r_cap = p_cap.add_run(caption)
-                set_font(r_cap, size_pt=9.5, bold=True, color=(71, 85, 105))
+                set_font(r_cap, size_pt=9.5, bold=False, color=(71, 85, 105))
+                r_cap.italic = True
             i += 1
             continue
 
@@ -250,28 +251,28 @@ def md_to_docx(md_text, out_docx):
             p_sp.paragraph_format.space_after = Pt(4)
             continue
 
-        # Headings (keep_with_next prevents orphan headings at bottom of page)
+        # Headings (keep_with_next prevents orphan headings; neutral charcoal colors per SKILL_TEMPLATE)
         if line.startswith("# "):
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(4)
             p.paragraph_format.space_after = Pt(8)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[2:].strip())
-            set_font(r, size_pt=16, bold=True, color=(27, 54, 93))
+            set_font(r, size_pt=16, bold=True, color=(26, 26, 26))
         elif line.startswith("## "):
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(12)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[3:].strip())
-            set_font(r, size_pt=13, bold=True, color=(44, 82, 130))
+            set_font(r, size_pt=13, bold=True, color=(45, 55, 72))
         elif line.startswith("### "):
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(8)
             p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[4:].strip())
-            set_font(r, size_pt=11.5, bold=True, color=(30, 41, 59))
+            set_font(r, size_pt=11.5, bold=True, color=(45, 55, 72))
         elif line.startswith(("- ", "* ")):
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.25)
