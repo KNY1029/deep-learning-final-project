@@ -8,7 +8,7 @@ description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가�
 ## 0. 재현 실행 환경 명시 (Reproducibility Metadata)
 
 - **권장 실행 모델**: `solar-pro4` (Upstage Solar Pro 4)
-- **추론(Reasoning) 레벨**: `max`
+- **추론(Reasoning) 레벨**: `high` *(안정성 및 출력 완결성 검증 완료)*
 - **컨텍스트(Context)**: 최대(max)
 - **수치 표기 고정 규칙** *(재생성 시 표기 편차 최소화)*:
   - 후보 수: 천 단위 쉼표 정수 (`2,897,819`, `927`, `30`, `29`, `5`)
