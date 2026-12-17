@@ -32,11 +32,13 @@ description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가�
    - `experiment/step5_gnina_results.csv` — 양성 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) + 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`)
    - `experiment/step5_final_priority_candidates.csv` — 엄격 도킹 필터(`Affinity <= -6.0`, `CNNscore >= 0.70`, `CNNaffinity >= 6.0`) 통과 최종 우선 검토 후보 `5`종
    - `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv` — REINVENT4 생성 후 평가된 상위 10종(엄격 7종 ADMET 동시 통과 `0`종, 항목별 탈락 사유 포함)
-   - 시각화 이미지 4종 존재 확인:
+   - 시각화 이미지 6종 존재 확인:
      - `experiment/figures/fig1_screening_funnel.png`
      - `experiment/figures/fig2_multimodel_consensus.png`
      - `experiment/figures/fig3_gnina_docking_comparison.png`
      - `experiment/figures/fig4_final_structures.png`
+     - `experiment/figures/fig5_admet_safety_profile.png`
+     - `experiment/figures/fig6_reinvent_tradeoff.png`
 
 ---
 

@@ -166,12 +166,83 @@ def make_fig4_structures():
     img.save(out)
     print(f"Saved {out}")
 
+def make_fig5_admet_profile():
+    final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
+    f5 = final_df.loc[final_df["pass_docking_filter"]].copy()
+    metrics = ["QED", "HIA_Hou", "Bioavailability_Ma", "DILI", "hERG", "AMES", "ClinTox"]
+    labels = ["QED\n(↑)", "HIA\n(↑)", "Bioavail\n(↑)", "DILI\n(↓)", "hERG\n(↓)", "AMES\n(↓)", "ClinTox\n(↓)"]
+
+    x = np.arange(len(metrics))
+    w = 0.15
+    fig, ax = plt.subplots(figsize=(9.5, 4.6))
+    palette = ["#1E88E5", "#E53935", "#43A047", "#FB8C00", "#8E24AA"]
+    for idx, (_, r) in enumerate(f5.iterrows()):
+        vals = [float(r[m]) for m in metrics]
+        ax.bar(x + (idx - 2) * w, vals, width=w, color=palette[idx % len(palette)], edgecolor="black", linewidth=0.4, label=r["chembl_id"])
+
+    ax.axhline(0.2, color="#D32F2F", linestyle="--", linewidth=1.0, alpha=0.8, label="Toxicity Cutoff (<=0.2)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=9, fontweight="bold")
+    ax.set_ylabel("Predicted Probability / Score", fontsize=9.5, fontweight="bold")
+    ax.set_title("ADMET-AI Profile of Final 5 Priority Candidates (High Absorption & Low Toxicity)", fontsize=10.5, fontweight="bold")
+    ax.set_ylim(0, 1.12)
+    ax.legend(ncol=3, fontsize=8, loc="upper right", frameon=True)
+    ax.grid(axis="y", linestyle=":", alpha=0.5)
+
+    plt.tight_layout()
+    out = os.path.join(FIG_DIR, "fig5_admet_safety_profile.png")
+    plt.savefig(out, dpi=300)
+    plt.close()
+    print(f"Saved {out}")
+
+def make_fig6_reinvent_tradeoff():
+    reinv = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_evaluated_top10.csv"))
+    fail_sum = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_failure_summary.csv"))
+    final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
+    parent = final_df.loc[final_df["chembl_id"] == "CHEMBL5314241"].iloc[0]
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4))
+
+    # Left: Failure count per ADMET endpoint
+    axes[0].barh(fail_sum["endpoint"], fail_sum["failed_count_out_of_10"], color="#EF5350", edgecolor="black", linewidth=0.5)
+    axes[0].invert_yaxis()
+    axes[0].set_xlim(0, 11.5)
+    axes[0].set_xlabel("Failed Molecules (out of 10)", fontsize=9, fontweight="bold")
+    axes[0].set_title("REINVENT4 Top 10: ADMET Failure Breakdown", fontsize=10, fontweight="bold")
+    for i, v in enumerate(fail_sum["failed_count_out_of_10"]):
+        axes[0].text(v + 0.2, i, f"{v}/10", va="center", fontsize=8.5, fontweight="bold")
+    axes[0].grid(axis="x", linestyle="--", alpha=0.4)
+
+    # Right: Docking Affinity vs hERG trade-off (excluding outlier REINV_044 with Aff=+15.25 for clarity)
+    sub = reinv.loc[reinv["gnina_affinity_kcal"] < 0].copy()
+    axes[1].scatter(-sub["gnina_affinity_kcal"], sub["hERG"], c="#43A047", s=55, edgecolors="black", linewidths=0.6, label="REINVENT4 Generated (n=9, Aff<0)")
+    axes[1].scatter([-parent["gnina_affinity_kcal"]], [parent["hERG"]], c="#1E88E5", s=110, marker="*", edgecolors="black", linewidths=0.7, zorder=5, label="Parent: CHEMBL5314241")
+    axes[1].axhline(0.2, color="#D32F2F", linestyle="--", linewidth=1.0, label="hERG Cutoff (<=0.2)")
+
+    for _, r in sub.iterrows():
+        if r["gen_id"] in ("REINV_011", "REINV_009", "REINV_001"):
+            axes[1].annotate(r["gen_id"], (-r["gnina_affinity_kcal"], r["hERG"]), xytext=(4, 4), textcoords="offset points", fontsize=8, fontweight="bold")
+
+    axes[1].set_xlabel("-Vina Affinity (kcal/mol, higher = stronger)", fontsize=9, fontweight="bold")
+    axes[1].set_ylabel("Predicted hERG Toxicity Probability (lower = safer)", fontsize=9, fontweight="bold")
+    axes[1].set_title("Docking Improvement vs. hERG Trade-off", fontsize=10, fontweight="bold")
+    axes[1].legend(fontsize=7.8, loc="upper left", frameon=True)
+    axes[1].grid(True, linestyle=":", alpha=0.4)
+
+    plt.tight_layout()
+    out = os.path.join(FIG_DIR, "fig6_reinvent_tradeoff.png")
+    plt.savefig(out, dpi=300)
+    plt.close()
+    print(f"Saved {out}")
+
 def main():
     make_fig1_funnel()
     make_fig2_consensus()
     make_fig3_docking()
     make_fig4_structures()
-    print("All 4 figures generated successfully.")
+    make_fig5_admet_profile()
+    make_fig6_reinvent_tradeoff()
+    print("All 6 figures generated successfully.")
 
 if __name__ == "__main__":
     main()
