@@ -3,7 +3,19 @@ name: screening-report
 description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가상 스크리닝)의 결과 검증 및 최종 보고서(report/final.docx, report/final.pdf) 작성 요청에 사용
 ---
 
-# PPARG Virtual Screening 기말 보고서 작성 및 검산 스킬 (v2)
+# PPARG Virtual Screening 기말 보고서 작성 및 검산 스킬 (v3)
+
+## 0. 재현 실행 환경 명시 (Reproducibility Metadata)
+
+- **권장 실행 모델**: `solar-pro4` (Upstage Solar Pro 4)
+- **추론(Reasoning) 레벨**: `max`
+- **컨텍스트(Context)**: 최대(max)
+- **수치 표기 고정 규칙** *(재생성 시 표기 편차 최소화)*:
+  - 후보 수: 천 단위 쉼표 정수 (`2,897,819`, `927`, `30`, `29`, `5`)
+  - `Vina Affinity`: 소수점 2자리 (`-7.77`)
+  - `CNN Pose Score`: 소수점 4자리 (`0.8671`)
+  - `CNN Affinity`: 소수점 3자리 (`6.394`)
+  - `QED`, `DILI`, `hERG`, `AMES`, `ClinTox`, `MoLFormer 유사도`: 소수점 3자리 (`0.044`)
 
 ## 1. 최우선 검증 및 충돌 해결 규칙 (위반 시 즉시 중단)
 
