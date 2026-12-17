@@ -76,6 +76,11 @@ description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가�
 ## 4. 보고서 필수 구성 및 종료 조건 (완료 기준)
 
 - **출력 파일**: `report/final.docx` (필수) 및 `report/final.pdf` (가능 시)
+- **표 디자인 규칙 (학술지 표준 — AI 티 방지)**:
+  - 모든 Word 표의 **제목 행(Header)만 연한 중립 회색(`#E8EAED`) + 짙은 먹색 굵은 글씨(`#1A1A1A`)**, **본문 행은 순백색(`#FFFFFF`)**으로 구성한다. (진한 파란색 헤더 및 줄무늬 금지)
+  - 워드에서 셀 글자가 세로로 줄바꿈되지 않도록 **모든 표의 열 수는 최대 7~8개 이내**로 간결하게 구성한다.
+- **시각화 디자인 규칙 (`scientific-visualization` 표준)**:
+  - `matplotlib` 그림은 **색맹 안전 학술지 팔레트(Okabe-Ito)**, 상·우측 테두리 제거(`despine`), `layout="constrained"`, 흰색 배경, **300 DPI** 고해상도로 출력한다.
 - **필수 섹션**:
   1. 요약 (Executive Summary)
   2. 질병·타겟 단백질(`PPARG`) 및 3D 구조(`5Y2O`) 선정 근거 (수업 예시 제외, `GCK` 비교, 공식 URL)

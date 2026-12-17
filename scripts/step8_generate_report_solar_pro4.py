@@ -8,7 +8,9 @@ import pandas as pd
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml.ns import qn
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -75,8 +77,8 @@ def call_solar_pro4(api_key, ctx):
         "   [FIGURE: fig4_final_structures.png | 그림 4. 양성 대조군(Pioglitazone), 최종 후보 5종 및 REINVENT4 생성 분자 2D 구조]\n"
         "   [FIGURE: fig5_admet_safety_profile.png | 그림 5. 최종 우선 검토 후보 5종의 ADMET-AI 흡수·안전성 프로파일]\n"
         "   [FIGURE: fig6_reinvent_tradeoff.png | 그림 6. REINVENT4 상위 10종의 ADMET 항목별 탈락 빈도 및 도킹-hERG 트레이드오프]\n"
-        "2. 표는 표준 Markdown 표(| col | ... |)로 작성하라.\n"
-        "3. **분량 압축 필수 (가산점 핵심)**: 전체 분량은 DOCX 변환 시 **8~11쪽 이내**가 되도록 긴 문단 서술을 금지하고, 각 섹션은 2~4개의 짧은 핵심 불릿 + 표 + 그림으로만 간결하게 구성하라. 총 글자 수는 6,500~8,000자 이내로 압축하라.\n"
+        "2. 표는 표준 Markdown 표(| col | ... |)로 작성하되, **Word에서 셀 글자가 세로로 줄바꿈되지 않도록 모든 표의 열 수를 최대 7개 이내로 간결하게 구성하라.** (긴 열 이름은 짧은 약어 사용: 예 `Vina Aff`, `CNN Score`, `CNN Aff`, `DILI`, `hERG`)\n"
+        "3. **분량 압축 필수 (가산점 핵심)**: 전체 분량은 DOCX 변환 시 **9~12쪽 이내**가 되도록 긴 문단 서술을 피하고, 각 섹션은 깔끔한 짧은 문단/불릿 + 표 + 그림으로 구성하라. `fig5_admet_safety_profile.png`는 섹션 4(최종 5종 결과)에 배치하라.\n"
         "4. 모든 수치는 제공된 CSV/JSON과 100% 일치해야 하며, 단위가 다른 raw score를 절대 합산하지 마라.\n"
         "5. 모든 결론은 '모델 예측 기준 우선 검토 후보'로 표현하고, 실제 약효·안전성 확정 표현을 절대 쓰지 마라."
     )
@@ -186,15 +188,19 @@ def md_to_docx(md_text, out_docx):
             if os.path.exists(fpath):
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p_img.add_run().add_picture(fpath, width=Inches(6.2))
+                p_img.paragraph_format.space_before = Pt(6)
+                p_img.paragraph_format.space_after = Pt(2)
+                p_img.paragraph_format.keep_with_next = True
+                p_img.add_run().add_picture(fpath, width=Inches(5.8))
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p_cap.paragraph_format.space_after = Pt(8)
                 r_cap = p_cap.add_run(caption)
-                set_font(r_cap, size_pt=9.5, bold=True, color=(60, 60, 60))
+                set_font(r_cap, size_pt=9.5, bold=True, color=(71, 85, 105))
             i += 1
             continue
 
-        # Markdown Table
+        # Markdown Table (Academic style: #E8EAED header, #FFFFFF body, cell padding, cantSplit)
         if line.startswith("|") and line.endswith("|"):
             tbl_lines = []
             while i < len(lines) and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
@@ -210,56 +216,89 @@ def md_to_docx(md_text, out_docx):
                 ncols = max(len(r) for r in rows)
                 table = doc.add_table(rows=len(rows), cols=ncols)
                 table.style = "Table Grid"
+                table.alignment = WD_TABLE_ALIGNMENT.CENTER
+                table.autofit = True
                 for r_idx, r_data in enumerate(rows):
+                    tr = table.rows[r_idx]._tr
+                    trPr = tr.get_or_add_trPr()
+                    trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+                    if r_idx == 0:
+                        trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
                     for c_idx in range(ncols):
                         val = r_data[c_idx] if c_idx < len(r_data) else ""
-                        cell_p = table.cell(r_idx, c_idx).paragraphs[0]
-                        cell_p.paragraph_format.space_before = Pt(2)
-                        cell_p.paragraph_format.space_after = Pt(2)
+                        cell = table.cell(r_idx, c_idx)
+                        tcPr = cell._tc.get_or_add_tcPr()
+                        # Cell padding
+                        tcPr.append(parse_xml(
+                            f'<w:tcMar {nsdecls("w")}>'
+                            '<w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/>'
+                            '<w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/>'
+                            '</w:tcMar>'
+                        ))
+                        if r_idx == 0:
+                            tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="E8EAED"/>'))
+                        else:
+                            tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="FFFFFF"/>'))
+                        cell_p = cell.paragraphs[0]
+                        cell_p.paragraph_format.space_before = Pt(1)
+                        cell_p.paragraph_format.space_after = Pt(1)
+                        cell_p.paragraph_format.line_spacing = 1.1
                         clean_val = val.replace("**", "").replace("`", "")
                         run = cell_p.add_run(clean_val)
-                        set_font(run, size_pt=9.0, bold=(r_idx == 0))
-            doc.add_paragraph().paragraph_format.space_after = Pt(2)
+                        set_font(run, size_pt=9.5, bold=(r_idx == 0), color=(26, 26, 26))
+            p_sp = doc.add_paragraph()
+            p_sp.paragraph_format.space_after = Pt(4)
             continue
 
-        # Headings
+        # Headings (keep_with_next prevents orphan headings at bottom of page)
         if line.startswith("# "):
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(6)
-            p.paragraph_format.space_after = Pt(6)
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.space_after = Pt(8)
+            p.paragraph_format.keep_with_next = True
             r = p.add_run(line[2:].strip())
-            set_font(r, size_pt=16, bold=True, color=(20, 50, 100))
+            set_font(r, size_pt=16, bold=True, color=(27, 54, 93))
         elif line.startswith("## "):
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_before = Pt(12)
             p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.keep_with_next = True
             r = p.add_run(line[3:].strip())
-            set_font(r, size_pt=13, bold=True, color=(25, 70, 130))
+            set_font(r, size_pt=13, bold=True, color=(44, 82, 130))
         elif line.startswith("### "):
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(6)
-            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.space_before = Pt(8)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = True
             r = p.add_run(line[4:].strip())
-            set_font(r, size_pt=11.5, bold=True, color=(40, 40, 40))
+            set_font(r, size_pt=11.5, bold=True, color=(30, 41, 59))
         elif line.startswith(("- ", "* ")):
-            p = doc.add_paragraph(style="List Bullet")
-            p.paragraph_format.space_after = Pt(2)
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Inches(0.25)
+            p.paragraph_format.first_line_indent = Inches(-0.15)
+            p.paragraph_format.line_spacing = 1.25
+            p.paragraph_format.space_after = Pt(3)
+            r_bul = p.add_run("• ")
+            set_font(r_bul, size_pt=11)
             add_formatted_runs(p, line[2:].strip(), size_pt=11)
         elif re.match(r"^\d+\.\s+", line):
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.2)
-            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.line_spacing = 1.25
+            p.paragraph_format.space_after = Pt(3)
             add_formatted_runs(p, line, size_pt=11)
         elif line.startswith("> "):
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.25)
-            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.line_spacing = 1.2
+            p.paragraph_format.space_after = Pt(4)
             add_formatted_runs(p, line[2:].strip(), size_pt=10.5)
         elif line.startswith("---"):
             pass
         else:
             p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.line_spacing = 1.25
+            p.paragraph_format.space_after = Pt(5)
             add_formatted_runs(p, line, size_pt=11)
         i += 1
 
