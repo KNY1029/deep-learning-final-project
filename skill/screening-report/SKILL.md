@@ -21,7 +21,9 @@ context_window: max
 - `experiment/failed_admet_rows.csv`: 실패 `15`건 (`2,897,819 == 2,897,804 + 15`)
 - `experiment/step5_gnina_results.csv`: 대조군 2종(`PIOGLITAZONE_CTRL`, `ROSIGLITAZONE_CTRL`) + 후보 30종(`ok=29`, `failed=1: CHEMBL2373953`)
 - `experiment/step5_final_priority_candidates.csv`: 엄격 도킹 필터 통과 최종 우선 검토 후보 `5`종
-- `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv`: REINVENT4 생성 후 평가된 상위 10종 (엄격 7종 ADMET 동시 통과 `0`종, 항목별 탈락 원인 포함)
+- `experiment/step5_cross_docking_2xkw.csv`: 두 번째 Human WT 구조 `PDB 2XKW` (`2.02 Å`) 교차 도킹 결과
+- `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv`: REINVENT4 1차 탐색 상위 10종 평가 (엄격 7종 ADMET 동시 통과 `0/10`)
+- `experiment/step6_reinvent_expanded_all.csv` 및 `experiment/step6_reinvent_admet_passed_docked.csv`: REINVENT4 2차 5종 Seed 확장 (`184`종 생성 → `60/184` ADMET 7종 통과 → 상위 10종 도킹, `REINVX_096`/`REINVX_173`/`REINVX_140` 확보)
 - 시각화 이미지 6종 (`experiment/figures/`): `fig1_screening_funnel.png`, `fig2_multimodel_consensus.png`, `fig3_gnina_docking_comparison.png`, `fig4_final_structures.png`, `fig5_admet_safety_profile.png`, `fig6_reinvent_tradeoff.png`
 
 ## 3. 수치 표기·해석 및 디자인 규칙
@@ -30,7 +32,7 @@ context_window: max
 - **Word 타이포그래피 & 표 규칙 (학술지 표준)**:
   - **본문 글자 크기 `11pt` 고정**, 분량 **20쪽 이하** (권장 9~14쪽), **문단은 1~3문장 이하**로 압축.
   - 제목(H1/H2)은 진한 먹색/진회색(`#1A1A1A` / `#2D3748`), 표 헤더만 연한 중립 회색(`#E8EAED`) + 짙은 먹색 굵은 글씨(`#1A1A1A`), 본문 행은 순백색(`#FFFFFF`).
-  - 표 열 수는 **최대 7개 이내**, 세부 표는 **대표 10행 이하**, 행 쪼개짐 방지(`cantSplit`) 및 제목·그림 `keep_with_next` 적용.
+  - 표 열 수는 **최대 6개 이내**, 세부 표는 **대표 10행 이하**, 행 쪼개짐 방지(`cantSplit`) 및 제목·그림 `keep_with_next` 적용. 본문 텍스트에 로컬 파일 경로/내부 CSV 파일명을 직접 노출하지 않는다.
 - **시각화 규칙 (`scientific-visualization` 표준)**: Okabe-Ito 색맹 안전 팔레트, 상·우측 테두리 제거(`despine`), `layout="constrained"`, 300 DPI, Word 삽입 너비 `6.2"` 가운데 정렬 + 이탤릭 캡션, 6종 그림 전체 삽입 확인.
 
 ## 4. 절·문단별 상세 청사진 (Section-by-Section Blueprint)
@@ -63,7 +65,10 @@ context_window: max
 - **그림 6**: `fig6_reinvent_tradeoff.png`
 
 ### 6. 한계점 및 향후 연구 방향
-- **문단 1 (3개 짧은 불릿)**: ① 모델 예측값의 한계(실제 in vitro/in vivo 효능·안전성 아님), ② Tox21 클래스 불균형에 따른 확률 보정 한계 및 단일 정적 PDB(`5Y2O`) 도킹의 단백질 유연성 미반영, ③ 향후 분자동역학(MD) 시뮬레이션 및 `hERG` 페널티를 반영한 REINVENT4 강화학습 최적화 방향.
+- **문단 1 (3개 짧은 불릿)**: ① 모델 예측값의 한계(실제 in vitro/in vivo 효능·안전성 아님), ② Tox21 클래스 불균형에 따른 확률 보정 한계 및 단일 정적 PDB(`5Y2O`) 도킹의 단백질 유연성 미반영(`2XKW` 교차 도킹으로 일부 완화), ③ 향후 분자동역학(MD) 시뮬레이션 및 합성 접근성·실험 검증 방향.
+
+### 7. 참고문헌 (References)
+- Open Targets(`MONDO_0005148`), UniProt(`P37231`), RCSB PDB(`5Y2O`, `2XKW`), ChEMBL, ADMET-AI, DGL-LifeSci, IBM `MoLFormer-XL`, GNINA, REINVENT4 공식 출처 9건을 번호 목록으로 기재.
 
 ## 5. 생성 후 자동 검증 절차 (종료 조건)
 1. `report/final.docx` 본문 `11pt` 고정, 전체 **20쪽 이하** 확인.
