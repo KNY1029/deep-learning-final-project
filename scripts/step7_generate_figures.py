@@ -116,38 +116,45 @@ def make_fig2_consensus():
 
 def make_fig3_docking():
     gnina = pd.read_csv(os.path.join(EXP_DIR, "step5_gnina_results.csv"))
+    cross = pd.read_csv(os.path.join(EXP_DIR, "step5_cross_docking_2xkw.csv"))
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
-    reinv = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_validated_top10.csv"))
+    reinvx = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_admet_passed_docked.csv"))
 
     ctrl = gnina.loc[gnina["is_control"], ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].copy()
     ctrl["group"] = "Control"
     f5 = final_df.loc[final_df["pass_docking_filter"], ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].copy()
     f5["group"] = "ChEMBL Final 5"
-    r3 = reinv.loc[reinv["gen_id"].isin(["REINV_011", "REINV_009", "REINV_001"]), ["gen_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].rename(columns={"gen_id": "chembl_id"}).copy()
-    r3["group"] = "REINVENT4 Top 3"
+    r3 = reinvx.loc[reinvx["gen_id"].isin(["REINVX_096", "REINVX_173", "REINVX_140"]), ["gen_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].rename(columns={"gen_id": "chembl_id"}).copy()
+    r3["group"] = "REINVENT4 (ADMET Pass)"
 
-    plot_df = pd.concat([ctrl, f5, r3], ignore_index=True)
-    color_map = {"Control": OI["gray"], "ChEMBL Final 5": OI["blue"], "REINVENT4 Top 3": OI["green"]}
-    colors = [color_map[g] for g in plot_df["group"]]
+    # Left: 5Y2O vs 2XKW Cross-Docking (Controls + Final 5)
+    cd_df = pd.concat([ctrl, f5], ignore_index=True).merge(cross[["chembl_id", "aff_2xkw_kcal"]], on="chembl_id", how="left")
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4), layout="constrained")
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.4), layout="constrained")
-    x = np.arange(len(plot_df))
-
-    axes[0].bar(x, -plot_df["gnina_affinity_kcal"], color=colors, edgecolor="#222222", linewidth=0.5)
-    axes[0].set_xticks(x)
-    axes[0].set_xticklabels(plot_df["chembl_id"], rotation=38, ha="right", fontsize=8)
+    x0 = np.arange(len(cd_df))
+    w0 = 0.36
+    axes[0].bar(x0 - w0/2, -cd_df["gnina_affinity_kcal"], width=w0, color=OI["blue"], edgecolor="#222222", linewidth=0.5, label="PDB 5Y2O (1.80 Å)")
+    axes[0].bar(x0 + w0/2, -cd_df["aff_2xkw_kcal"], width=w0, color=OI["skyblue"], edgecolor="#222222", linewidth=0.5, label="PDB 2XKW (2.02 Å)")
+    axes[0].set_xticks(x0)
+    axes[0].set_xticklabels(cd_df["chembl_id"], rotation=38, ha="right", fontsize=8)
     axes[0].set_ylabel("-Vina Affinity (kcal/mol, higher = stronger)", fontweight="bold")
-    axes[0].set_title("GNINA Vina Binding Affinity (PDB 5Y2O)", fontweight="bold")
+    axes[0].set_title("Cross-Docking Consistency: 5Y2O vs. 2XKW", fontweight="bold")
+    axes[0].legend(fontsize=8, frameon=True, facecolor="white")
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[0])
 
-    w = 0.38
-    axes[1].bar(x - w/2, plot_df["gnina_cnn_affinity"], width=w, color=colors, alpha=0.92, edgecolor="#222222", linewidth=0.5, label="CNN Affinity")
-    axes[1].bar(x + w/2, plot_df["gnina_cnn_pose_score"] * 10.0, width=w, color=colors, alpha=0.4, hatch="//", edgecolor="#222222", linewidth=0.5, label="CNN Pose Score (x10)")
-    axes[1].set_xticks(x)
+    # Right: 5Y2O CNN Affinity & Pose Score (Controls + Final 5 + REINVX Top 3)
+    plot_df = pd.concat([ctrl, f5, r3], ignore_index=True)
+    color_map = {"Control": OI["gray"], "ChEMBL Final 5": OI["blue"], "REINVENT4 (ADMET Pass)": OI["green"]}
+    colors = [color_map[g] for g in plot_df["group"]]
+    x1 = np.arange(len(plot_df))
+    w1 = 0.38
+    axes[1].bar(x1 - w1/2, plot_df["gnina_cnn_affinity"], width=w1, color=colors, alpha=0.92, edgecolor="#222222", linewidth=0.5, label="CNN Affinity")
+    axes[1].bar(x1 + w1/2, plot_df["gnina_cnn_pose_score"] * 10.0, width=w1, color=colors, alpha=0.4, hatch="//", edgecolor="#222222", linewidth=0.5, label="CNN Pose Score (x10)")
+    axes[1].set_xticks(x1)
     axes[1].set_xticklabels(plot_df["chembl_id"], rotation=38, ha="right", fontsize=8)
-    axes[1].set_ylabel("CNN Score Metric", fontweight="bold")
-    axes[1].set_title("GNINA 3D CNN Affinity & Pose Score", fontweight="bold")
+    axes[1].set_ylabel("GNINA 3D CNN Score Metric", fontweight="bold")
+    axes[1].set_title("5Y2O 3D CNN Scores (Incl. REINVENT4 Hits)", fontweight="bold")
     axes[1].legend(fontsize=8, frameon=True, facecolor="white")
     axes[1].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[1])
@@ -161,15 +168,15 @@ def make_fig3_docking():
 
 def make_fig4_structures():
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
-    reinv = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_validated_top10.csv"))
+    reinvx = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_admet_passed_docked.csv"))
 
     items = [("PIOGLITAZONE (Ctrl)\nAff:-7.62 | CNN:0.95", "CCc1ccc(CCOc2ccc(CC3SC(=O)NC3=O)cc2)nc1")]
     for _, r in final_df.loc[final_df["pass_docking_filter"]].iterrows():
         lbl = f"{r['chembl_id']}\nAff:{r['gnina_affinity_kcal']:.2f} | CNN:{r['gnina_cnn_pose_score']:.2f} | DILI:{r['DILI']:.2f}"
         items.append((lbl, r["SMILES"]))
-    for gid in ["REINV_011", "REINV_009"]:
-        r = reinv.loc[reinv["gen_id"] == gid].iloc[0]
-        lbl = f"{gid} (REINVENT4)\nAff:{r['gnina_affinity_kcal']:.2f} | CNN:{r['gnina_cnn_pose_score']:.2f} | DILI:{r['DILI']:.2f}"
+    for gid in ["REINVX_096", "REINVX_173"]:
+        r = reinvx.loc[reinvx["gen_id"] == gid].iloc[0]
+        lbl = f"{gid} (REINVENT4)\nAff:{r['gnina_affinity_kcal']:.2f} | CNN:{r['gnina_cnn_pose_score']:.2f} | hERG:{r['hERG']:.2f}"
         items.append((lbl, r["SMILES"]))
 
     mols = [Chem.MolFromSmiles(s) for _, s in items]
@@ -205,34 +212,40 @@ def make_fig5_admet_profile():
     plt.close()
 
 def make_fig6_reinvent_tradeoff():
-    reinv = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_evaluated_top10.csv"))
-    fail_sum = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_failure_summary.csv"))
+    reinv1 = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_evaluated_top10.csv"))
+    reinv2 = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_admet_passed_docked.csv"))
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
-    parent = final_df.loc[final_df["chembl_id"] == "CHEMBL5314241"].iloc[0]
+    f5 = final_df.loc[final_df["pass_docking_filter"]]
 
-    fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.2), layout="constrained")
-    axes[0].barh(fail_sum["endpoint"], fail_sum["failed_count_out_of_10"], color=OI["vermilion"], edgecolor="#222222", linewidth=0.5)
-    axes[0].invert_yaxis()
-    axes[0].set_xlim(0, 11.5)
-    axes[0].set_xlabel("Failed Molecules (out of 10)", fontweight="bold")
-    axes[0].set_title("REINVENT4 Top 10: ADMET Failure Breakdown", fontweight="bold")
-    for i, v in enumerate(fail_sum["failed_count_out_of_10"]):
-        axes[0].text(v + 0.2, i, f"{v}/10", va="center", fontsize=8.5, fontweight="bold")
-    axes[0].grid(axis="x", linestyle="--", alpha=0.35)
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.3), layout="constrained")
+
+    # Left: Round 1 (3 seeds, 49 gen -> 0/10 pass) vs Round 2 (5 seeds, 184 gen -> 60/184 pass)
+    cats = ["Round 1\n(Top-10 Eval)", "Round 2\n(184 Gen All)"]
+    pass_rates = [0.0, 60.0 / 184.0 * 100.0]
+    bars = axes[0].bar(cats, pass_rates, color=[OI["gray"], OI["green"]], edgecolor="#222222", linewidth=0.6, width=0.5)
+    axes[0].set_ylim(0, 45)
+    axes[0].set_ylabel("Strict 7-ADMET Pass Rate (%)", fontweight="bold")
+    axes[0].set_title("REINVENT4 Expansion: Seed & Scale Effect", fontweight="bold")
+    axes[0].text(0, 1.5, "0 / 10\n(0.0%)", ha="center", va="bottom", fontsize=9, fontweight="bold")
+    axes[0].text(1, pass_rates[1] + 1.5, "60 / 184\n(32.6%)", ha="center", va="bottom", fontsize=9, fontweight="bold", color=OI["green"])
+    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[0])
 
-    sub = reinv.loc[reinv["gnina_affinity_kcal"] < 0].copy()
-    axes[1].scatter(-sub["gnina_affinity_kcal"], sub["hERG"], c=OI["green"], s=55, edgecolors="#222222", linewidths=0.5, label="REINVENT4 Generated (n=9, Aff<0)")
-    axes[1].scatter([-parent["gnina_affinity_kcal"]], [parent["hERG"]], c=OI["blue"], s=115, marker="*", edgecolors="#111111", linewidths=0.6, zorder=5, label="Parent: CHEMBL5314241")
+    # Right: Docking Affinity vs hERG (Round 1 failed vs Round 2 ADMET-passed vs Parents)
+    sub1 = reinv1.loc[reinv1["gnina_affinity_kcal"] < 0]
+    axes[1].scatter(-sub1["gnina_affinity_kcal"], sub1["hERG"], c=OI["vermilion"], s=45, alpha=0.75, marker="x", label="Round 1 (hERG > 0.2, n=9)")
+    axes[1].scatter(-reinv2["gnina_affinity_kcal"], reinv2["hERG"], c=OI["green"], s=65, edgecolors="#222222", linewidths=0.5, label="Round 2 ADMET-Pass (n=10)")
+    axes[1].scatter(-f5["gnina_affinity_kcal"], f5["hERG"], c=OI["blue"], s=95, marker="*", edgecolors="#111111", linewidths=0.5, zorder=5, label="Parent ChEMBL 5")
     axes[1].axhline(0.2, color=OI["vermilion"], linestyle="--", linewidth=1.0, label="hERG Cutoff (<=0.2)")
-    for _, r in sub.iterrows():
-        if r["gen_id"] in ("REINV_011", "REINV_009", "REINV_001"):
-            axes[1].annotate(r["gen_id"], (-r["gnina_affinity_kcal"], r["hERG"]), xytext=(4, 4), textcoords="offset points", fontsize=8, fontweight="bold")
+
+    for _, r in reinv2.iterrows():
+        if r["gen_id"] in ("REINVX_096", "REINVX_173", "REINVX_140"):
+            axes[1].annotate(r["gen_id"], (-r["gnina_affinity_kcal"], r["hERG"]), xytext=(4, -9), textcoords="offset points", fontsize=7.8, fontweight="bold", color="#00695C")
 
     axes[1].set_xlabel("-Vina Affinity (kcal/mol, higher = stronger)", fontweight="bold")
     axes[1].set_ylabel("Predicted hERG Toxicity (lower = safer)", fontweight="bold")
-    axes[1].set_title("Docking Improvement vs. hERG Trade-off", fontweight="bold")
-    axes[1].legend(fontsize=7.8, loc="upper left", frameon=True, facecolor="white")
+    axes[1].set_title("Docking vs. hERG: Round 1 vs. Round 2", fontweight="bold")
+    axes[1].legend(fontsize=7.5, loc="upper left", frameon=True, facecolor="white")
     axes[1].grid(True, linestyle=":", alpha=0.35)
     despine(axes[1])
 
