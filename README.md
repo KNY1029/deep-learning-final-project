@@ -1,19 +1,51 @@
-# Deep Learning Final Project
+# Deep Learning Final Project — 제2형 당뇨병(PPARG) 가상 스크리닝 (`deep-learning-final-project`)
 
-딥러닝 기말 프로젝트(Virtual Screening 파이프라인 및 재현 가능한 보고서) 작업을 위한 GitHub 저장소입니다.
+**AI딥러닝 기초** 기말 프로젝트 최종 제출 저장소입니다.  
+ChEMBL 37 대규모 화합물 라이브러리(약 290만 개)에서 **제2형 당뇨병(T2DM) 표적 단백질 PPARG (`PDB: 5Y2O` 주 구조, `PDB: 2XKW` 교차 도킹 구조)**에 대한 다단계 가상 스크리닝(ADMET-AI + 물성/골격 필터 → Tox21 GNN 3종 + `MoLFormer-XL` 앙상블 → GNINA GPU 도킹 → REINVENT4 Mol2Mol 확장 및 풀 파이프라인 순환 검증)을 수행하고, `Solar Pro 4`가 재현할 수 있는 `SKILL.md`와 최종 보고서(`final.docx`, `final.pdf`)를 관리합니다.
 
-## 폴더 구조
+---
 
-- `docs/`: 과목명(`deep-learning_`)이 포함된 인계 문서, 체크리스트, 실행 설명서
-- `scripts/`: 전처리, 사전점검, 병합, 검증, BACE 배치 추론, ADMET 병렬, GNINA GPU 실행 스크립트
-- `experiment/`: 단계별 후보 수(`counts.csv`), 필터 감사 기록(`audit.csv`), 예측·도킹 결과 및 시각화 원자료
-- `skill/screening-report/`: 보고서 생성·검증용 `SKILL.md`
-- `report/`: 최종 보고서 (`final.docx`, `final.pdf`)
+## 1. 파이프라인 개요 및 핵심 구성
+1. **질병·표적·3D 구조 선정**: 제2형 당뇨병 표적 **PPARG** (`GCK` 대비 비교 선정) — Human Wild-Type 공결정 구조 `PDB 5Y2O`(주 도킹) 및 `PDB 2XKW`(교차 도킹 검증).
+2. **대규모 필터링 및 골격 대표 선택**: ChEMBL 37 전체 ADMET-AI 예측 결과 통합 → Lipinski 물성·ADMET 안전성 필터 → Bemis–Murcko 골격 대표 선별 (`experiment/counts.csv`, `audit.csv`, `failed_admet_rows.csv`).
+3. **다중 딥러닝 활성 예측 앙상블**: Tox21 기반 GNN 3종(`GCN`, `GAT`, `AttentiveFP`) + `MoLFormer-XL` 합의 선별.
+4. **3D 구조 기반 도킹 및 교차 검증**: GNINA GPU(`gnina/gnina:v1.3.3`)로 양성 대조군(Pioglitazone, Rosiglitazone) 및 후보 도킹 (`5Y2O` 주 도킹 + `2XKW` 교차 도킹).
+5. **화학 공간 확장(REINVENT4 Mol2Mol)**: 1차·2차(5종 Seed) 분자 생성 → 항목별 ADMET 탈락 분석 → 상위 10종 풀 파이프라인 순환 검증(ADMET + GNN 3종 + `MoLFormer-XL` + GNINA).
 
-## 작업 환경 분담
+---
 
-- **메인 워크스테이션 (대용량 계산 전용)**
-  - ChEMBL 원본 및 전체 ADMET-AI 결과(`D:\dee-lerning\chembl_37_id_smiles\`), GNINA Docker GPU(`gnina/gnina:v1.3.3`), REINVENT4 등 대용량 데이터·모델 실행
-  - 필터링 및 선별 후 가벼운 결과물만 `experiment/`에 저장하여 GitHub에 Push
-- **다른 컴퓨터 (분석·문서·스킬 작업)**
-  - GitHub에서 Pull 후 `experiment/` 결과 분석, `skill/screening-report/SKILL.md` 수정, OpenCode(Solar Pro 4)로 `report/` 재생성 및 검산
+## 2. 저장소 구조
+
+| 폴더 / 파일 | 역할 | 주요 내용 |
+|---|---|---|
+| `experiment/` | 단계별 정량 증거, 도킹 포즈, 6종 시각화 그림 | `target_selection.json`, `counts.csv`, `audit.csv`, `failed_admet_rows.csv`, `step5_gnina_results.csv`, `step5_final_priority_candidates.csv`, `step5_cross_docking_2xkw.csv`, `step6_reinvent_*.csv`, `figures/` (`fig1`–`fig6`), `docking/`, `pdb/`, `reinvent_expanded/` |
+| `scripts/` | 전처리·추론·도킹·확장·검증·보고서 빌드 스크립트 | `step3_filter_admet_scaffold.py`, `step4a_tox21_gnn_pparg.py`, `step4b_molformer_pparg.py`, `step4c_consensus_select.py`, `step5a`–`5c`, `step6_run_reinvent4_mol2mol.py`, `step6b`–`6e`, `step7_generate_figures.py`, `step8_generate_report_solar_pro4.py`, `build_final_docx.py`, `verify_pipeline_all.py` |
+| `skill/screening-report/` | Solar Pro 4 보고서 재현용 지침서 | `SKILL.md` (필수 파일 검산 규칙, 수치 자릿수 고정, 절별 청사진, 본문 11pt·Booktabs 표·6종 그림 규칙) |
+| `report/` | 최종 보고서 산출물 | `final.docx`, `final.pdf`, `final_report_master.md`, `final_report_solar_pro4.md` |
+| `docs/` | 프로젝트 체크리스트, 운영 런북, 인계 문서 | `deep-learning_FINAL_PROJECT_CHECKLIST.md`, `deep-learning_OPERATIONS_RUNBOOK.md`, `deep-learning_PROJECT_HANDOFF_AND_GUIDE.md` |
+| `opencode.json` | OpenCode / Omx 로컬 스킬 경로 설정 | `{"skills": {"paths": ["./skill"]}}` |
+| `기말고사_공지_원문.md` / `.docx` | LMS 공식 기말 프로젝트 공지 원문 | 본문 11pt 고정 및 배점 기준 |
+
+---
+
+## 3. 재현성 설정 및 실행 명령어 (Omx / Solar Pro 4)
+- **Recommended Model**: `solar-pro4` (`upstage/solar-pro4`)
+- **Reasoning Effort**: `medium` (`skill/screening-report/SKILL.md` YAML 헤더에 명시)
+- **Context Window**: `max`
+- **서식 규정**: 목차 생략, **본문 글자 크기 11pt 고정**, 참고문헌 포함 **20쪽 이하** (제출본 기준; 평가 재현본은 구성 재현 중심으로 별도 분량 감점 없음).
+
+> **재현성 검증 프롬프트 예시**:
+> "Read `README.md` and `skill/screening-report/SKILL.md` in this repository. Verify all required files and counts under `experiment/`, ensure all 6 figures in `experiment/figures/` are embedded, and generate a fresh Korean evaluation report (`report/final.docx`) following `SKILL.md` (11pt body font, <= 20 pages including references, no fabricated numbers, keep raw scores with distinct units separate)."
+
+```bash
+# 1) 전체 파이프라인 정합성 검증
+python scripts/verify_pipeline_all.py
+
+# 2) 시각화 6종 재생성 (선택)
+python scripts/step7_generate_figures.py
+
+# 3) 최종 보고서 DOCX 빌드
+python scripts/build_final_docx.py
+```
+
+> **작업 환경 참고**: 대용량 원본 데이터(ChEMBL 37 전체 및 580개 ADMET-AI chunk)와 GPU Docker 도킹(`gnina/gnina:v1.3.3`)은 메인 워크스테이션에서 실행했으며, 재현과 보고서 생성에 필요한 모든 정제 CSV·JSON·포즈·시각화 파일은 `experiment/`에 저장되어 있습니다.
