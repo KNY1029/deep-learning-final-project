@@ -28,7 +28,16 @@ context_window: max
 - `experiment/step5_cross_docking_2xkw.csv`: 두 번째 Human WT 구조(`PDB 2XKW`) 교차 도킹 결과
 - `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv`: REINVENT4 1차 탐색 상위 10종 평가 및 항목별 ADMET 탈락 집계
 - `experiment/step6_reinvent_expanded_all.csv` 및 `experiment/step6_reinvent_full_pipeline_top10.csv`: REINVENT4 2차 5종 Seed 확장 전체 생성 수, 엄격 ADMET 7종 통과 수 및 상위 10종의 풀 파이프라인 순환 검증(ADMET + Tox21 GNN 3종 + `MoLFormer-XL` + GNINA 도킹) 결과
+- `experiment/references_verified.json`: 검증된 9개 공식 DB·원 논문 서지정보(저자·연도·저널·URL을 임의로 지어내지 말고 반드시 이 파일에서 그대로 인용)
 - 시각화 이미지 6종 (`experiment/figures/`): `fig1_screening_funnel.png`, `fig2_multimodel_consensus.png`, `fig3_gnina_docking_comparison.png`, `fig4_final_structures.png`, `fig5_admet_safety_profile.png`, `fig6_reinvent_tradeoff.png`
+
+## 2.1. 과학적 사실 엄밀성 가드레일 (Gate 16–18 강제 검증 — 절대 위반 금지)
+1. **REINVENT4 1차·2차 실행 엄격 분리**: 1차 탐색(`step6_reinvent_evaluated_top10.csv`, 3종 Seed → `49`종 생성, 상위 10종 중 엄격 ADMET **`0/10` 전원 `hERG > 0.2` 탈락**)과 2차 확장(`step6_reinvent_expanded_all.csv` & `step6_reinvent_full_pipeline_top10.csv`, **5종 Seed** → `184`종 생성, **`60/184` 통과**, 상위 10종 **전원 ADMET 통과**)을 절대 섞어 쓰지 않는다.
+2. **도킹 지표 구분**: `REINVX_096`과 `REINVX_173`은 부모 `CHEMBL358058`(`Aff -7.77`) 대비 **`Vina Affinity`는 소폭 약화**(`-7.66`, `-7.40`)되었으나 **`CNNscore`와 `CNNaff`가 향상**되었음을 지표별로 정확히 구분한다. (세 도킹 지표가 모두 개선된 것은 `REINVX_140` vs 부모 `CHEMBL184599`.)
+3. **모델 출력 의미 구분**: `Tox21 GNN 3종`은 `NR-PPAR-gamma` 활성 확률, `IBM MoLFormer-XL`은 대조 약물(`Pioglitazone`, `Rosiglitazone`)과의 **임베딩 코사인 유사도**이다. 네 모델 모두 PPARG 활성 확률을 예측한다고 혼동 서술하지 않는다.
+4. **Open Targets 점수 정확한 해석**: `0.861`/`0.868`은 여러 근거 유형을 통합한 **종합 연관 점수(overall association score)**이며, "높은 유전적 근거"나 "신뢰도 점수"로 해석하지 않는다.
+5. **입체이성질체 표기**: `CHEMBL358058`/`CHEMBL142221`에 실험적 근거 없는 광학회전 표기 `(+)`/`(-)`를 붙이지 않고 거울상 입체이성질체 쌍으로 서술하며, `PDB 2XKW` 교차 도킹 결과를 반드시 포함한다.
+6. **참고문헌 검증**: `7. 참고문헌`의 9개 항목은 반드시 `experiment/references_verified.json`의 원 논문 저자(`Zdrazil`, `Swanson`, `Li`, `Ross`, `McNutt`, `Loeffler`)와 출처를 정확히 사용한다.
 
 ## 3. 용어·금지 표현 및 학술 서술 규칙 (Humanizer & Evidence Discipline)
 - **금지 표현 (절대 사용 금지)**:
@@ -67,8 +76,8 @@ context_window: max
 7. **7. 참고문헌 (References)**: 본문에서 `[1]`–`[9]`로 인용된 9개 공식 DB·논문 출처 번호 목록.
 
 ## 6. 다단계 검증·복구 루프 (Mandatory Review-Fix-Reverify Loop — 초안에서 종료 금지)
-1. **Round 1 — 15-Point 자동 품질 게이트 (`python scripts/audit_report_quality.py`)**:
-   - `SUMMARY: 15/15 PASSED, 0 FAILED` (exit code `0`)가 나올 때까지 실패한 게이트(폰트 `11pt`, 금지 표현, 볼드 배치, Booktabs 표, `(a)/(b)` 캡션, 연속 그림 0건, 동적 CSV 수치 교차 검산, PDF 페이지 수 및 `≤ 20쪽`)를 수정하고 재생성한다. 이 검사는 읽기 전용으로 동작하며 실험 CSV나 제출 PDF를 덮어쓰지 않는다.
+1. **Round 1 — 18-Point 자동 품질·과학 팩트 게이트 (`python scripts/audit_report_quality.py`)**:
+   - `SUMMARY: 18/18 PASSED, 0 FAILED` (exit code `0`)가 나올 때까지 실패한 게이트(폰트 `11pt`, 금지 표현, 볼드 배치, Booktabs 표, `(a)/(b)` 캡션, 연속 그림 0건, 동적 CSV 수치 교차 검산, PDF `≤ 20쪽`, Gate 16–18 과학 팩트·도킹 지표 구분·검증 참고문헌 9건)를 수정하고 재생성한다. 이 검사는 읽기 전용으로 동작하며 실험 CSV나 제출 PDF를 덮어쓰지 않는다.
 2. **Round 2 — 토큰 효율적 레이아웃 확인**:
    - Gate 15는 기존 PDF의 쪽수만 읽는다. 표나 페이지 흐름에 문제가 의심되면 생성된 PDF의 해당 페이지를 렌더링해 확인한다. 자동 점검은 제출 파일을 덮어쓰지 않는다.
 3. **Round 3 — 심사자 자가 점검 (Hostile Reviewer Pass)**:

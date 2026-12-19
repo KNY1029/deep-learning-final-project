@@ -23,9 +23,9 @@ Open Targets 플랫폼(`MONDO_0005148`)에서 제2형 당뇨병 연관 상위 �
 | Open Targets Score | `0.868` (전체 3위) | `0.861` (전체 4위) |
 | 생물학적 조절 방향 | 포도당 센서 알로스테릭 활성제 | 인슐린 감수성 핵수용체 작용제 |
 | 기존 승인 대조 약물 | FDA 미승인 (중국 `Dorzagliatin` 1종) | `Pioglitazone`, `Rosiglitazone` 등 다수 |
-| 데이터 및 ADMET 연계성 | 승인 대조군·활성 데이터 상대적 제한 | 풍부한 활성 데이터 및 DILI·hERG 개선 명분 명확 |
+| 데이터 및 ADMET 연계성 | FDA 승인 대조군·Tox21 사전학습 모델 부재 | FDA 승인 대조군·Tox21 `NR-PPAR-gamma` 모델 및 DILI·hERG 개선 명분 명확 |
 
-표 1의 비교 결과 `PPARG`(`P37231`)는 임상 승인 약물(`Pioglitazone`, `Rosiglitazone`)이 존재해 활성 예측 모델과 3D 도킹 포켓을 검증할 양성 대조군(Positive Control)을 확보할 수 있다는 뚜렷한 이점을 가진다 [1, 2]. 동시에 과거 승인된 TZD 계열 약물 `Troglitazone`이 간독성으로 퇴출되었고 기존 작용제의 심혈관 및 부종 부작용 한계가 잘 알려져 있어, ADMET 안전성 필터로 간·심장 독성 위험이 낮은 비-TZD 신규 골격을 탐색하는 과학적 질문이 명확하므로 `PPARG`를 최종 표적으로 확정하였다.
+표 1에서 Open Targets 점수는 여러 유형의 근거를 통합 집계한 종합 연관 점수(overall association score)로서 개별 유전적 근거의 신뢰도 확률로 해석하지 않는다 [1]. `GCK`(`0.868`)가 종합 연관 점수는 소폭 높으나, `PPARG`(`P37231`, `0.861`)는 FDA 승인 약물(`Pioglitazone`, `Rosiglitazone`)이 존재해 활성 모델과 3D 도킹 포켓의 양성 대조군(Positive Control)을 확보할 수 있고, 공개 Tox21 `NR-PPAR-gamma` 사전학습 GNN 모델과 초고해상도 Wild-Type 복합체(`5Y2O`, `2XKW`)가 모두 갖춰져 있다 [1–3, 6]. 동시에 과거 승인된 TZD 계열 약물 `Troglitazone`이 간독성으로 퇴출되었고 기존 작용제의 심혈관 및 부종 부작용 한계가 잘 알려져 있어, ADMET 안전성 필터로 간·심장 독성 위험이 낮은 비-TZD 신규 골격을 탐색하는 과학적 질문이 명확하므로 `PPARG`를 최종 표적으로 확정하였다.
 
 ### 2.2. 주 도킹 구조(`PDB 5Y2O`) 및 교차 검증 구조(`PDB 2XKW`) 선정
 
@@ -158,7 +158,7 @@ ChEMBL 기존 라이브러리 바깥의 화학 공간을 탐색하기 위해 생
 
 [FIGURE: fig6_reinvent_tradeoff.png | 그림 6. (a) REINVENT4 1차(0/10) 대비 2차 확장(60/184, 32.6%)의 엄격 7종 ADMET 통과율 개선, (b) 1차 탈락군(붉은 x), 2차 통과군(녹색 원) 및 부모 5종(파란 별표)의 결합 에너지 대 hERG 분포.]
 
-표 6과 그림 6을 종합하면 `REINVX_096`은 부모 `CHEMBL358058`의 비닐기(`C=C-`)가 알릴기(`C=CC-`, `MW 286.41 Da`)로 연장되면서 `QED`가 `0.743`에서 `0.784`로 높아졌고, `5Y2O`에서 `Pioglitazone`(`-7.62`)을 상회하는 결합 에너지(`-7.66 kcal/mol`)와 `CNNscore 0.9095`, `CNNaff 6.756`을 기록하면서 초저독성(`DILI 0.047`, `hERG 0.132`, `AMES 0.040`, `ClinTox 0.033`)을 유지하였다. `REINVX_173`은 고리 내 이중결합이 공액 엔온으로 재배열(`MW 270.37 Da`)되면서 Tox21 GNN 3종(`GCN 0.026`, `GAT 0.066`, `AttentiveFP 0.064`), `MoLFormer-XL`(`0.697`), 도킹(`Aff -7.40`, `CNNscore 0.9004`, `CNNaff 6.706`)이 고르게 상승하였다. `REINVX_140` 역시 부모 `CHEMBL184599`에 메톡시기가 도입되면서 수용해도(`logS -1.824`)와 도킹(`Aff -7.30`, `CNNaff 6.845`)이 함께 개선되었다. 다만 `REINVX_096`과 `REINVX_173`은 다환식 입체중심을 다수 포함하므로 향후 실제 합성 가능성(SA score 및 역합성 경로) 검토가 필수적이다.
+표 6과 그림 6을 종합하면 `REINVX_096`은 부모 `CHEMBL358058`의 비닐기(`C=C-`)가 알릴기(`C=CC-`, `MW 286.41 Da`)로 연장되면서 `QED`가 `0.743`에서 `0.784`로 높아졌고, 초저독성(`DILI 0.047`, `hERG 0.132`, `AMES 0.040`, `ClinTox 0.033`)을 유지하였다. 도킹 지표별로 구분하면 `REINVX_096`(`Aff -7.66`, `CNNscore 0.9095`, `CNNaff 6.756`)과 `REINVX_173`(`Aff -7.40`, `CNNscore 0.9004`, `CNNaff 6.706`)은 부모 `CHEMBL358058`(`Aff -7.77`, `CNNscore 0.8671`, `CNNaff 6.394`) 대비 `Vina Affinity`는 소폭 약화되었으나(`REINVX_096`은 대조군 `Pioglitazone -7.62`를 소폭 상회), 3D CNN 포즈 신뢰도(`CNNscore`)와 `CNNaff`가 뚜렷하게 향상되었다. 특히 `REINVX_173`은 고리 내 이중결합이 공액 엔온으로 재배열(`MW 270.37 Da`)되면서 Tox21 GNN 3종(`GCN 0.026`, `GAT 0.066`, `AttentiveFP 0.064`)과 `MoLFormer-XL` 대조군 유사도(`0.697`)도 함께 상승하였다. 반면 `REINVX_140`은 부모 `CHEMBL184599`(`Aff -6.69`, `CNNscore 0.7155`, `CNNaff 6.235`)에 메톡시기가 도입되면서 수용해도(`logS -1.824`)와 세 도킹 지표(`Aff -7.30`, `CNNscore 0.8247`, `CNNaff 6.845`)가 모두 개선되었다. 다만 `REINVX_096`과 `REINVX_173`은 다환식 입체중심을 다수 포함하므로 향후 실제 합성 가능성(SA score 및 역합성 경로) 검토가 필수적이다.
 
 ---
 

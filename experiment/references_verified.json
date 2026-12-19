@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "citation": "Open Targets Platform. Type 2 Diabetes Mellitus (MONDO_0005148) and PPARG (ENSG00000132170) overall association evidence. https://platform.opentargets.org/disease/MONDO_0005148 (Association score documentation: https://platform-docs.opentargets.org/associations)"
+  },
+  {
+    "id": 2,
+    "citation": "UniProt Consortium. Peroxisome proliferator-activated receptor gamma (PPARG_HUMAN, P37231). https://www.uniprot.org/uniprotkb/P37231"
+  },
+  {
+    "id": 3,
+    "citation": "RCSB Protein Data Bank. Structure of PPARgamma LBD-pioglitazone complex (5Y2O, 1.801 Å) and Ligand binding domain of human PPAR-gamma in complex with pioglitazone (2XKW, 2.02 Å). https://www.rcsb.org/structure/5Y2O"
+  },
+  {
+    "id": 4,
+    "citation": "Zdrazil, B. et al. (2024). The ChEMBL Database in 2023: a drug discovery platform spanning multiple bioactivity data types and time periods. Nucleic Acids Research, 52(D1), D1180–D1192."
+  },
+  {
+    "id": 5,
+    "citation": "Swanson, K. et al. (2024). ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries. Bioinformatics, 40(7), btae416."
+  },
+  {
+    "id": 6,
+    "citation": "Li, M. et al. (2021). DGL-LifeSci: An Open-Source Toolkit for Deep Learning on Graphs in Life Science. ACS Omega, 6(41), 27233–27238."
+  },
+  {
+    "id": 7,
+    "citation": "Ross, J. et al. (2022). Large-scale chemical language representations capture molecular structure and properties. Nature Machine Intelligence, 4, 1256–1264."
+  },
+  {
+    "id": 8,
+    "citation": "McNutt, A. T. et al. (2021). GNINA 1.0: molecular docking with deep learning. Journal of Cheminformatics, 13, 43."
+  },
+  {
+    "id": 9,
+    "citation": "Loeffler, H. H. et al. (2024). Reinvent 4: Modern AI–driven generative molecule design. Journal of Cheminformatics, 16, 20."
+  }
+]

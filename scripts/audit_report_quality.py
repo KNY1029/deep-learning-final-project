@@ -218,7 +218,35 @@ def main():
     gate(15, "Read-only PDF page count <= 20", pages is not None and pages <= 20,
          f"pages={pages}; PyMuPDF={'available' if pymupdf is not None else 'missing'}")
 
-    print(f"\nSUMMARY: {len(passes)}/15 PASSED, {len(failures)} FAILED")
+    # Gate 16: Scientific fact & non-conflation gate (2XKW, REINVENT Round 1 vs 2 separation, MoLFormer=similarity, Open Targets definition, no unverified (+)/(-))
+    fact_issues = []
+    if "2XKW" not in all_text or "-7.95" not in all_text:
+        fact_issues.append("missing_2XKW_cross_docking")
+    if not (("0 / 10" in all_text or "0/10" in all_text) and "hERG > 0.2" in all_text):
+        fact_issues.append("missing_REINVENT_Round1_hERG_failure_analysis")
+    if re.search(r"184[^.\n]{0,40}3종|3개\s*시드[^.\n]{0,40}184", full_prose):
+        fact_issues.append("REINVENT_Round1_Round2_seed_conflation(184_came_from_5_seeds)")
+    if re.search(r"MoLFormer[^.\n]{0,35}활성\s*확률|네\s*모델\s*모두[^.\n]{0,25}활성\s*확률", full_prose):
+        fact_issues.append("MoLFormer_conflated_as_activity_probability(is_cosine_similarity)")
+    if re.search(r"0\.861[^.\n]{0,30}(높은\s*유전적\s*근거|신뢰도\s*점수)", full_prose):
+        fact_issues.append("OpenTargets_score_misinterpreted(overall_association_score)")
+    if re.search(r"CHEMBL(358058|142221)[^.\n]{0,25}\([+\-−]\)", all_text):
+        fact_issues.append("unverified_optical_rotation_(+)/(-)_label")
+    gate(16, "Scientific fact & non-conflation gate (2XKW, Round1/2 separation, MoLFormer similarity, OT score, stereochem)",
+         not fact_issues, f"issues={fact_issues}")
+
+    # Gate 17: Docking improvement precision (distinguish Vina Aff slight weakening vs CNNscore/CNNaff gain for REINVX_096/173)
+    dock_ok = ("Vina Affinity" in full_prose and ("약화" in full_prose or "낮" in full_prose) and "CNNscore" in full_prose and "CNNaff" in full_prose)
+    gate(17, "Docking metric precision gate (Vina Aff vs CNNscore/CNNaff distinguished for REINVX)", dock_ok)
+
+    # Gate 18: Verified bibliography gate (exact 9 authors/sources, zero hallucinated citations)
+    refs_text = "\n".join(ref_paras)
+    req_authors = ["Open Targets", "UniProt", "RCSB", "Zdrazil", "Swanson", "Li, M.", "Ross, J.", "McNutt", "Loeffler"]
+    missing_refs = [a for a in req_authors if a not in refs_text]
+    gate(18, "Verified bibliography gate (all 9 primary authors/sources match references_verified.json)",
+         not missing_refs, f"missing={missing_refs}")
+
+    print(f"\nSUMMARY: {len(passes)}/18 PASSED, {len(failures)} FAILED")
     sys.exit(0 if not failures else 1)
 
 
