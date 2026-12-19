@@ -25,7 +25,6 @@ H2_COLOR = RGBColor(0x2D, 0x37, 0x48)
 MUTED_GRAY = RGBColor(0x4B, 0x55, 0x63)
 
 PAGE_MARGIN = Inches(0.65)
-CONTENT_WIDTH = Inches(7.20)
 FIG_WIDTH = Inches(6.25)
 FONT_KO = "Malgun Gothic"
 
@@ -56,7 +55,7 @@ def set_cell_bg(cell, color_hex):
     tcPr.append(shd)
 
 
-def set_cell_margins(cell, top=40, bottom=40, left=75, right=75):
+def set_cell_margins(cell, top=40, bottom=40, left=70, right=70):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for m, v in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -100,13 +99,27 @@ def set_cell_bottom_border(cell, color_hex=HEADER_BOTTOM_BORDER, sz="8"):
 
 
 def set_row_cant_split(row):
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(OxmlElement("w:cantSplit"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
 
 
 def set_row_header(row):
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(OxmlElement("w:tblHeader"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+
+
+def add_page_number_footer(section):
+    section.footer_distance = Inches(0.35)
+    footer = section.footer
+    p = footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(0)
+
+    r1 = p.add_run("PPARG Multi-Stage Virtual Screening & Chemical Space Expansion  |  Page ")
+    set_run_font(r1, size_pt=8.2, color=MUTED_GRAY)
+
+    fldSimple = OxmlElement("w:fldSimple")
+    fldSimple.set(qn("w:instr"), "PAGE")
+    p._p.append(fldSimple)
 
 
 def add_formatted_runs(p, text, size_pt=11.0, color=TEXT_DARK):
@@ -143,19 +156,17 @@ def add_booktabs_table(doc, tbl_lines):
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_borders_booktabs(table)
 
-    # Smart proportional widths summing to 7.20 inches
     col_max_lens = [max(len(r[c]) if c < len(r) else 1 for r in rows) for c in range(ncols)]
     col_weights = [max(l, 6) for l in col_max_lens]
     total_w = sum(col_weights)
     col_widths = [Inches(7.20 * (w / total_w)) for w in col_weights]
 
     table.autofit = False
-    tblPr = table._tbl.tblPr
     layout = OxmlElement("w:tblLayout")
     layout.set(qn("w:type"), "fixed")
-    tblPr.append(layout)
+    table._tbl.tblPr.append(layout)
 
-    keep_all = len(rows) <= 10
+    keep_all = len(rows) <= 8
     for r_idx, r_data in enumerate(rows):
         row = table.rows[r_idx]
         set_row_cant_split(row)
@@ -169,19 +180,19 @@ def add_booktabs_table(doc, tbl_lines):
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             if r_idx == 0:
                 set_cell_bg(cell, HEADER_BG)
-                set_cell_margins(cell, top=46, bottom=46, left=70, right=70)
+                set_cell_margins(cell, top=46, bottom=46, left=65, right=65)
                 set_cell_bottom_border(cell)
             else:
                 set_cell_bg(cell, BODY_BG)
-                set_cell_margins(cell, top=34, bottom=34, left=70, right=70)
+                set_cell_margins(cell, top=34, bottom=34, left=65, right=65)
             p = cell.paragraphs[0]
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.line_spacing = 1.08
+            p.paragraph_format.line_spacing = 1.06
             if r_idx == 0 or (keep_all and r_idx < len(rows) - 1):
                 p.paragraph_format.keep_with_next = True
             r = p.add_run(clean_val)
-            set_run_font(r, size_pt=9.0, bold=(r_idx == 0 or c_idx == 0), color=TEXT_DARK)
+            set_run_font(r, size_pt=8.8, bold=(r_idx == 0 or c_idx == 0), color=TEXT_DARK)
 
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)
@@ -207,8 +218,8 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
         sec.bottom_margin = PAGE_MARGIN
         sec.left_margin = PAGE_MARGIN
         sec.right_margin = PAGE_MARGIN
+        add_page_number_footer(sec)
 
-    # Normal style: 11pt fixed
     style = doc.styles["Normal"]
     style.font.name = FONT_KO
     style._element.rPr.rFonts.set(qn("w:eastAsia"), FONT_KO)
@@ -223,7 +234,19 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             i += 1
             continue
 
-        # Figure
+        # Table Title marker: [TABLE_TITLE: 표 1. ...]
+        m_tt = re.match(r"^\[TABLE_TITLE:\s*(.+)\]$", line)
+        if m_tt:
+            p_tt = doc.add_paragraph()
+            p_tt.paragraph_format.space_before = Pt(5)
+            p_tt.paragraph_format.space_after = Pt(2)
+            p_tt.paragraph_format.keep_with_next = True
+            r_tt = p_tt.add_run(m_tt.group(1).strip())
+            set_run_font(r_tt, size_pt=9.2, bold=True, color=H2_COLOR)
+            i += 1
+            continue
+
+        # Figure marker
         m_fig = re.match(r"^\[FIGURE:\s*([^|\]]+)(?:\|\s*(.+))?\]$", line)
         if m_fig:
             fname = m_fig.group(1).strip()
@@ -232,17 +255,17 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             if os.path.exists(fpath):
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p_img.paragraph_format.space_before = Pt(6)
-                p_img.paragraph_format.space_after = Pt(2)
+                p_img.paragraph_format.space_before = Pt(5)
+                p_img.paragraph_format.space_after = Pt(0)
                 p_img.paragraph_format.keep_with_next = True
                 p_img.add_run().add_picture(fpath, width=FIG_WIDTH)
 
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p_cap.paragraph_format.space_before = Pt(0)
+                p_cap.paragraph_format.space_before = Pt(2)
                 p_cap.paragraph_format.space_after = Pt(6)
                 r_cap = p_cap.add_run(caption)
-                set_run_font(r_cap, size_pt=9.0, italic=True, color=MUTED_GRAY)
+                set_run_font(r_cap, size_pt=8.8, italic=True, color=MUTED_GRAY)
             i += 1
             continue
 
@@ -255,69 +278,69 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             add_booktabs_table(doc, tbl_lines)
             continue
 
-        # Document Title (# )
+        # Centered Report Title (# ) & Subtitle
         if line.startswith("# "):
             p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.space_after = Pt(2)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[2:].strip())
-            set_run_font(r, size_pt=16.5, bold=True, color=TEXT_DARK)
-            add_bottom_border(p, color_hex=HEADER_BOTTOM_BORDER, sz="8")
+            set_run_font(r, size_pt=15.5, bold=True, color=TEXT_DARK)
 
             p_sub = doc.add_paragraph()
-            p_sub.paragraph_format.space_before = Pt(2)
+            p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_sub.paragraph_format.space_before = Pt(0)
             p_sub.paragraph_format.space_after = Pt(8)
-            r_sub = p_sub.add_run("AI딥러닝 기초 기말 프로젝트  |  Target: PPARG (P37231, PDB 5Y2O / 2XKW)  |  ChEMBL Virtual Screening & REINVENT4")
-            set_run_font(r_sub, size_pt=9.2, italic=True, color=MUTED_GRAY)
-        # Section H1 (## )
+            r_sub = p_sub.add_run("Type 2 Diabetes Mellitus (MONDO_0005148)  |  Target: PPARG (P37231, PDB 5Y2O / 2XKW)  |  ChEMBL & REINVENT4")
+            set_run_font(r_sub, size_pt=9.8, italic=True, color=H2_COLOR)
+        # H1 (## )
         elif line.startswith("## "):
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(11)
-            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[3:].strip())
             set_run_font(r, size_pt=13.5, bold=True, color=TEXT_DARK)
             add_bottom_border(p, color_hex=BORDER_COLOR, sz="6")
-        # Subsection H2 (### )
+        # H2 (### )
         elif line.startswith("### "):
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(7)
             p.paragraph_format.space_after = Pt(2)
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[4:].strip())
-            set_run_font(r, size_pt=11.0, bold=True, color=H2_COLOR)
-        # Bullet
+            set_run_font(r, size_pt=10.8, bold=True, color=H2_COLOR)
+        # Candidate card / bullet (- )
         elif line.startswith(("- ", "* ")):
             p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Inches(0.22)
-            p.paragraph_format.first_line_indent = Inches(-0.14)
-            p.paragraph_format.line_spacing = 1.15
-            p.paragraph_format.space_before = Pt(1)
-            p.paragraph_format.space_after = Pt(3)
-            r_b = p.add_run("• ")
-            set_run_font(r_b, size_pt=11.0, color=TEXT_DARK)
+            p.paragraph_format.left_indent = Inches(0.16)
+            p.paragraph_format.line_spacing = 1.12
+            p.paragraph_format.space_before = Pt(2)
+            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.keep_together = True
             add_formatted_runs(p, line[2:].strip(), size_pt=11.0)
-        # Numbered list (References etc.)
+        # Numbered references (1. ...)
         elif re.match(r"^\d+\.\s+", line):
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.22)
             p.paragraph_format.first_line_indent = Inches(-0.22)
-            p.paragraph_format.line_spacing = 1.12
-            p.paragraph_format.space_before = Pt(1)
+            p.paragraph_format.line_spacing = 1.08
+            p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(2)
-            add_formatted_runs(p, line, size_pt=9.5, color=MUTED_GRAY)
+            add_formatted_runs(p, line, size_pt=8.8, color=TEXT_DARK)
         # Body paragraph (11pt fixed)
         else:
             p = doc.add_paragraph()
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.line_spacing = 1.12
             p.paragraph_format.space_before = Pt(1)
             p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.keep_together = True
             add_formatted_runs(p, line, size_pt=11.0)
         i += 1
 
     doc.save(docx_path)
-    print(f"Saved publication-style DOCX (datamining template) -> {docx_path}")
+    print(f"Saved refined academic DOCX -> {docx_path}")
 
 
 if __name__ == "__main__":
