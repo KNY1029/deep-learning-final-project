@@ -1,3 +1,10 @@
+"""Read-only integrity audit over saved intermediate result files.
+
+This script checks that selected stored outputs agree with calculations repeated
+from the saved intermediate CSVs. It does not rerun the end-to-end screening
+pipeline from raw ChEMBL data and is not an independent reproduction run.
+"""
+
 import os
 import sys
 import json
@@ -80,10 +87,30 @@ def main():
     ).reset_index(drop=True)
 
     out_final = os.path.join(EXP_DIR, "step5_final_priority_candidates.csv")
-    merged_final.to_csv(out_final, index=False, encoding="utf-8-sig")
-    n_pass = int(merged_final["pass_docking_filter"].sum())
-    record("Final Priority Table Generated", os.path.exists(out_final) and len(merged_final) == 30,
-           f"{len(merged_final)} rows saved; {n_pass} passed strict docking filter (Aff<=-6.0, CNNscore>=0.70, CNNaff>=6.0)")
+    if os.path.exists(out_final):
+        saved_final = pd.read_csv(out_final)
+        key_cols = ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score",
+                    "gnina_cnn_affinity", "pass_docking_filter"]
+        missing_cols = [col for col in key_cols if col not in saved_final.columns]
+        ids_match = (not missing_cols and saved_final["chembl_id"].astype(str).tolist()
+                     == merged_final["chembl_id"].astype(str).tolist())
+        scores_match = False
+        filter_match = False
+        if not missing_cols and len(saved_final) == len(merged_final):
+            numeric_cols = key_cols[1:4]
+            saved_scores = saved_final[numeric_cols].apply(pd.to_numeric, errors="coerce").to_numpy()
+            rebuilt_scores = merged_final[numeric_cols].apply(pd.to_numeric, errors="coerce").to_numpy()
+            scores_match = bool(pd.DataFrame(saved_scores).equals(pd.DataFrame(rebuilt_scores)))
+            saved_pass = saved_final["pass_docking_filter"].astype(str).str.lower().isin(["true", "1"]).tolist()
+            rebuilt_pass = merged_final["pass_docking_filter"].astype(bool).tolist()
+            filter_match = saved_pass == rebuilt_pass
+        n_pass = int(merged_final["pass_docking_filter"].sum())
+        record("Saved Final Priority Table Integrity Check",
+               len(merged_final) == 30 and len(saved_final) == 30 and ids_match and scores_match and filter_match,
+               f"saved rows={len(saved_final)}, recomputed rows={len(merged_final)}, IDs={ids_match}, scores={scores_match}, filters={filter_match}, strict passes={n_pass}")
+    else:
+        record("Saved Final Priority Table Integrity Check", False,
+               f"missing read-only input: {out_final}")
 
     # Print passed candidates
     print("\n=== FINAL PRIORITY CANDIDATES (Strict Docking Filter Passed) ===")
@@ -91,7 +118,7 @@ def main():
     print(merged_final.loc[merged_final["pass_docking_filter"], cols].to_string(index=False))
 
     all_pass = all(c[1] == "PASS" for c in checks)
-    print(f"\nOVERALL VERIFICATION: {'ALL PASS' if all_pass else 'FAILED'}")
+    print(f"\nDATA INTEGRITY AUDIT: {'ALL PASS' if all_pass else 'FAILED'}")
     sys.exit(0 if all_pass else 1)
 
 if __name__ == "__main__":

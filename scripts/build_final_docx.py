@@ -192,7 +192,7 @@ def add_booktabs_table(doc, tbl_lines):
             if r_idx == 0 or (keep_all and r_idx < len(rows) - 1):
                 p.paragraph_format.keep_with_next = True
             r = p.add_run(clean_val)
-            set_run_font(r, size_pt=8.8, bold=(r_idx == 0 or c_idx == 0), color=TEXT_DARK)
+            set_run_font(r, size_pt=8.5, bold=(r_idx == 0 or c_idx == 0), color=TEXT_DARK)
 
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)

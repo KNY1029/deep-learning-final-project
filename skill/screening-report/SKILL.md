@@ -8,8 +8,11 @@ context_window: max
 
 # AI딥러닝 기초 기말 프로젝트 보고서 작성 Skill (Solar Pro 4 재현용)
 
-## 1. 목적 및 재현성 원칙
+## 1. 목적 및 재현성 원칙 (Blind-Draft & Solar Authorship)
 - 저장소 루트 기준으로 작업하며, **Solar Pro 4 (`recommended_model: solar-pro4`, `reasoning_effort: medium`, `context_window: max`)**가 로컬 `experiment/` 실측 파일만을 근거로 최종 보고서(`report/final.docx`, `report/final.pdf`)를 재현 생성한다.
+- **Solar 모델 스펙과 실행 설정을 구분한다**: 2026-12-20 기준 [Upstage 공식 모델 문서](https://console.upstage.ai/docs/models/solar-pro-4), [Solar Mini 4.5 문서](https://console.upstage.ai/docs/models/solar-mini-4-5), [reasoning 가이드](https://console.upstage.ai/docs/capabilities/generate/reasoning)에 따르면 두 모델의 API 상한은 입력 컨텍스트 512K·출력 128K이며 `low`, `medium`, `high`, `xhigh`, `max`를 지원한다. `none`/`minimal`은 reasoning을 끈다. 이 프로젝트는 Pro 4와 `medium`을 선택한다. Mini 4.5는 비교 모델이며 본 프로젝트 생성 설정으로 사용하지 않는다. 실제 실행의 선택 모델·effort·컨텍스트 한도/사용량은 OpenCode/Omx 실행 화면 또는 API 응답 메타데이터로 별도 확인해 기록한다. 이 저장소의 `opencode.json`은 스킬 경로만 설정하며 모델이나 reasoning을 강제하지 않는다.
+- **Blind-Draft 원칙**: Omx 재현 테스트 시 기존 `report/final.docx`나 `report/final_report_master.md`의 저장된 문장을 그대로 복사·재실행하지 말고, **원본 `experiment/` CSV/JSON에서 직접 새 문장을 작성해 보고서와 DOCX 빌드 코드를 재현**한다. 재현 전 기존 제출본은 출력 경로 밖에 읽기 전용으로 보존해 두고, 생성 후 차이점을 비교한다.
+- `scripts/verify_pipeline_all.py`는 저장된 중간 CSV를 입력으로 선택된 집계·필터 결과가 일치하는지 보는 **정합성 감사**다. 원본 ChEMBL에서 모델 추론·도킹을 다시 수행하지 않으므로 이 스크립트의 통과를 전체 파이프라인 재현으로 간주하지 않는다. Omx 재현은 제출본과 분리된 출력 경로에서 새 세션으로 보고서를 독립 생성한 다음, 생성이 끝난 뒤에만 제출본과 비교한다.
 - 재현성 평가의 목적은 문장 단위 암기가 아니라 **프로젝트 범위, 핵심 분석 흐름, 선별 후보 결론, 증거 기반 한계 해석 및 비슷한 분량·깊이**의 재현이다.
 - 보고서 본문을 사람이 직접 수정하지 않고, 문체·분량·구성이 부족하면 이 `SKILL.md` 또는 빌드 스크립트를 수정한 뒤 새 세션에서 재생성한다.
 - `docs/` 요약 문서와 `experiment/` 원본 CSV/JSON이 충돌하면 **항상 `experiment/` 원자료를 최우선**으로 삼고 불일치를 보고한 뒤 중단한다.
@@ -47,8 +50,12 @@ context_window: max
 ## 4. Word 타이포그래피 & 디자인 규격 (학술지 Booktabs 표준)
 - **페이지 & 폰트**: 여백 `0.65"`, 목차 생략, 본문 **맑은 고딕 `11pt` 고정** (`line_spacing 1.12`, `keep_together=True`), 참고문헌 포함 **20쪽 이하**(권장 10~14쪽). 문단은 억지로 단축하지 않고 충실하게 서술한다.
 - **제목 & 푸터**: 문서 제목(`15.5pt` 볼드 `#1A1A1A`) 및 부제(`9.8pt` 이탤릭 `#2D3748`)는 가운데 정렬; H1(`13.5pt` 볼드 `#1A1A1A`) 하단 은은한 회색 밑줄(`#D1D5DB`); H2(`10.8pt` 볼드 `#2D3748`); 하단 중앙 쪽번호 푸터(`8.2pt` `#4B5563`, `| Page <PAGE>`).
-- **Booktabs 3선 표**: 세로선 없음, 상·하단 `#9CA3AF` 가로선, 헤더만 `#E8EAED` + `#1A1A1A` 볼드, 본문 `#FFFFFF`, 열 수 **≤ 6개**, 대표 10행 이하, 표 제목(`표 N. ...`, `9.2pt` 볼드 `#2D3748`, `keep_with_next=True`)은 반드시 표 **위**에 배치.
-- **시각화**: 6종 그림(`Okabe-Ito`, `despine`, 300 DPI) 모두 누락 없이 너비 `6.25"` 가운데 정렬 + 하단 `8.8pt` 이탤릭 캡션(`#4B5563`, `keep_with_next=True`).
+- **엄격한 볼드 배치 규칙 (Strict Bold-Placement — `audit_report_quality.py` 강제 검증)**:
+  - **볼드 허용 위치**: 문서 제목, H1/H2 제목, 표 제목(`표 N.`), 표 헤더 행, **표 0번 열(첫 열)만**, 그리고 후보/한계 카드의 **짧은 리드인 구절만**.
+  - **볼드 금지 위치**: 일반 서술 문단 내부, 카드 본문(카드 전체 볼드 금지), 그림 캡션(`8.8pt Italic, bold = False`), 표 본문 `1..n`열, 참고문헌.
+- **Booktabs 3선 표**: 세로선 없음, 상·하단 `#9CA3AF` 가로선, 헤더만 `#E8EAED` + `#1A1A1A` 볼드, 본문 `#FFFFFF`, 셀 폰트 **`8.5pt`**, 명시적 셀 패딩(`w:tcMar`), `w:tblHeader`, `w:cantSplit`, 열 수 **≤ 6개**, 대표 10행 이하, 표 제목(`표 N. ...`, `9.2pt` 볼드 `#2D3748`, `keep_with_next=True`)은 반드시 표 **위**에 배치.
+- **요약·부분집합 표의 출처**: 표 제목 또는 캡션 끝에 사용한 저장소 기준 전체 상대 경로를 적는다(예: `출처: experiment/step5_cross_docking_2xkw.csv, experiment/step5_final_priority_candidates.csv`). `experiment/`처럼 폴더만 적거나 표 안의 숫자만으로 출처를 대체하지 않는다. 표 1처럼 공개 데이터베이스에서 직접 비교한 자료는 공식 DB·논문 출처를 표 제목에 적고 본문 참고문헌과 연결한다.
+- **시각화**: 6종 그림(`Okabe-Ito`, `despine`, 300 DPI) 모두 누락 없이 너비 `6.25"` 가운데 정렬 + 하단 `8.8pt` 비볼드 이탤릭 캡션(`#4B5563`, `keep_with_next=True`, 2패널 그림 `그림 3`·`그림 6`은 `(a)`/`(b)` 명시).
 
 ## 5. 절·문단별 구성 청사진 (Section-by-Section Blueprint)
 1. **1. 요약 (Executive Summary)**: 대상 질환–표적–PDB, 자원 제약 기반 다중 아키텍처 축소 결과, 최종 후보 및 `2XKW` 교차 검증, REINVENT4 1·2차 순환 검증 요약과 모델 예측 경계 명시.
@@ -59,7 +66,12 @@ context_window: max
 6. **6. 반복 개선 이력, 한계점 및 향후 연구 방향**: `6.1.` 프로젝트 수행 중 오류·한계 해결 이력(**표 7**); `6.2.` 예측치 경계, 데이터 불균형·강체 도킹 한계, MD·SA score·실험 검증 계획.
 7. **7. 참고문헌 (References)**: 본문에서 `[1]`–`[9]`로 인용된 9개 공식 DB·논문 출처 번호 목록.
 
-## 6. 다단계 검증 및 복구 종료 조건 (Review-Fix-Reverify)
-1. **Round 1 (정합성 검산)**: 보고서 내 모든 수치와 후보 ID가 `experiment/` 실측 CSV/JSON과 일치하고, 금지 표현·로컬 파일 경로 노출·연속 그림 배치가 `0`건인지 확인한다. (문서 표 파싱이 필요한 복구 상황에서는 `python-docx` 또는 `Unstructured`를 사용한다.)
-2. **Round 2 (레이아웃 확인)**: `report/final.docx` 본문 `11pt` 고정, 참고문헌 포함 `20쪽 이하`, 삽입 그림 `6개`, 표 `7개`(모두 ≤ 6열, Booktabs 3선), 하단 쪽번호 푸터 정상 렌더링을 확인한다.
-3. **Round 3 (심사자 자가 점검)**: 각 표·그림 앞뒤로 `도입 → 시각자료 → 해석·한계` 리듬이 지켜졌는지, 모든 주장이 모델 예측 경계 안에 머무는지 최종 확인한 뒤 종료한다.
+## 6. 다단계 검증·복구 루프 (Mandatory Review-Fix-Reverify Loop — 초안에서 종료 금지)
+1. **Round 1 — 15-Point 자동 품질 게이트 (`python scripts/audit_report_quality.py`)**:
+   - `SUMMARY: 15/15 PASSED, 0 FAILED` (exit code `0`)가 나올 때까지 실패한 게이트(폰트 `11pt`, 금지 표현, 볼드 배치, Booktabs 표, `(a)/(b)` 캡션, 연속 그림 0건, 동적 CSV 수치 교차 검산, PDF 페이지 수 및 `≤ 20쪽`)를 수정하고 재생성한다. 이 검사는 읽기 전용으로 동작하며 실험 CSV나 제출 PDF를 덮어쓰지 않는다.
+2. **Round 2 — 토큰 효율적 레이아웃 확인**:
+   - Gate 15는 기존 PDF의 쪽수만 읽는다. 표나 페이지 흐름에 문제가 의심되면 생성된 PDF의 해당 페이지를 렌더링해 확인한다. 자동 점검은 제출 파일을 덮어쓰지 않는다.
+3. **Round 3 — 심사자 자가 점검 (Hostile Reviewer Pass)**:
+   - 모든 그림·표 앞뒤로 `도입 → 시각자료 → 해석·한계` 리듬이 지켜졌는지, 후보별 장점과 주의점이 나란히 제시되었는지, 모든 주장이 모델 예측 경계 안에 머무는지 최종 점검한 뒤 완료한다.
+4. **오류 복구 및 표 파싱 대안 (Recovery Route)**:
+   - 스크립트·파싱 오류 시 임의 수치 대체나 게이트 우회를 금지하며, 원인 단계를 수리 후 Round 1부터 재검증한다. 외부 문서 표를 읽어야 할 경우 `python-docx`로 먼저 읽고, 행·열 손실이 발생하면 `Unstructured`(`partition_docx`/`partition_pdf`)를 대안으로 사용한다.

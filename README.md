@@ -29,16 +29,16 @@ ChEMBL 37 대규모 화합물 라이브러리(약 290만 개)에서 **제2형 �
 ---
 
 ## 3. 재현성 설정 및 실행 명령어 (Omx / Solar Pro 4)
-- **Recommended Model**: `solar-pro4` (`upstage/solar-pro4`)
-- **Reasoning Effort**: `medium` (`skill/screening-report/SKILL.md` YAML 헤더에 명시)
-- **Context Window**: `max`
+- **보고서 생성 모델**: Solar Pro 4 (`solar-pro4`), reasoning `medium`.
+- **공식 모델 상한 (2026-12-20 확인)**: Solar Pro 4와 비교 대상 Solar Mini 4.5 모두 입력 컨텍스트 최대 512K, 출력 최대 128K이며 `low`/`medium`/`high`/`xhigh`/`max` reasoning을 지원합니다. `none`/`minimal`은 reasoning을 끕니다. 자세한 출처는 [Solar Pro 4](https://console.upstage.ai/docs/models/solar-pro-4), [Solar Mini 4.5](https://console.upstage.ai/docs/models/solar-mini-4-5), [Reasoning 설정](https://console.upstage.ai/docs/capabilities/generate/reasoning)을 참조하세요.
+- **설정의 범위**: `skill/screening-report/SKILL.md`는 재현 시 사용할 선택값을 안내합니다. 이 저장소의 `opencode.json`은 스킬 경로만 설정하므로 모델·reasoning·실제 컨텍스트 사용량은 CLI에서 확인해 작업 기록에 남깁니다. `context_window: max`는 실행 시 최대 컨텍스트를 요청하는 정책이며, 모델의 공식 상한이나 실제로 사용된 토큰 수와 구분합니다.
 - **서식 규정**: 목차 생략, **본문 글자 크기 11pt 고정**, 참고문헌 포함 **20쪽 이하** (제출본 기준; 평가 재현본은 구성 재현 중심으로 별도 분량 감점 없음).
 
 > **재현성 검증 프롬프트 예시**:
 > "Read `README.md` and `skill/screening-report/SKILL.md` in this repository. Verify all required files and counts under `experiment/`, ensure all 6 figures in `experiment/figures/` are embedded, and generate a fresh Korean evaluation report (`report/final.docx`) following `SKILL.md` (11pt body font, <= 20 pages including references, no fabricated numbers, keep raw scores with distinct units separate)."
 
 ```bash
-# 1) 전체 파이프라인 정합성 검증
+# 1) 저장된 중간 산출물 정합성 점검 (읽기 전용; 전체 파이프라인 재현은 아님)
 python scripts/verify_pipeline_all.py
 
 # 2) 시각화 6종 재생성 (선택)
