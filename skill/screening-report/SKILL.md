@@ -23,7 +23,7 @@ context_window: max
 - `experiment/step5_final_priority_candidates.csv`: 엄격 도킹 필터(`pass_docking_filter == True`) 통과 최종 우선 검토 후보 추출
 - `experiment/step5_cross_docking_2xkw.csv`: 두 번째 Human WT 구조(`PDB 2XKW`) 교차 도킹 결과
 - `experiment/step6_reinvent_evaluated_top10.csv` 및 `experiment/step6_reinvent_failure_summary.csv`: REINVENT4 1차 탐색 상위 10종 평가 및 항목별 ADMET 탈락 집계
-- `experiment/step6_reinvent_expanded_all.csv` 및 `experiment/step6_reinvent_admet_passed_docked.csv`: REINVENT4 2차 5종 Seed 확장 전체 생성 수, 엄격 ADMET 7종 통과 수 및 상위 도킹 결과
+- `experiment/step6_reinvent_expanded_all.csv` 및 `experiment/step6_reinvent_full_pipeline_top10.csv`: REINVENT4 2차 5종 Seed 확장 전체 생성 수, 엄격 ADMET 7종 통과 수 및 상위 10종의 풀 파이프라인 순환 검증(ADMET + Tox21 GNN 3종 + `MoLFormer-XL` + GNINA 도킹) 결과
 - 시각화 이미지 6종 (`experiment/figures/`): `fig1_screening_funnel.png`, `fig2_multimodel_consensus.png`, `fig3_gnina_docking_comparison.png`, `fig4_final_structures.png`, `fig5_admet_safety_profile.png`, `fig6_reinvent_tradeoff.png`
 
 ## 3. 수치 표기·해석 및 디자인 규칙
@@ -56,7 +56,7 @@ context_window: max
 
 ### 5. REINVENT4 화학 공간 확장 및 1·2차 순환 평가 결과
 - `step6_reinvent_evaluated_top10.csv` 및 `step6_reinvent_failure_summary.csv`에서 1차 소규모 탐색의 `hERG` 탈락 원인을 객관적으로 서술.
-- `step6_reinvent_expanded_all.csv`와 `step6_reinvent_admet_passed_docked.csv`에서 2차 5종 Seed 확장의 전체 생성 수, 엄격 7종 ADMET 통과 수 및 비율을 산출하고, 도킹 상위 생성 분자 표(**표 4**, 열 ≤ 6: `신규 생성 ID`, `부모 후보`, `QED`, `DILI / hERG`, `5Y2O Aff`, `5Y2O CNN Score`)와 **그림 6**(`fig6_reinvent_tradeoff.png`)을 삽입.
+- `step6_reinvent_expanded_all.csv`와 `step6_reinvent_full_pipeline_top10.csv`에서 2차 5종 Seed 확장의 전체 생성 수, 엄격 7종 ADMET 통과 수 및 비율을 산출하고, Tox21 GNN 3종·`MoLFormer-XL`·GNINA까지 풀 파이프라인 순환 검증을 마친 상위 생성 분자 표(**표 4**, 열 ≤ 6: `신규 생성 ID`, `부모 후보`, `QED`, `DILI / hERG`, `5Y2O Aff`, `5Y2O CNN Score`)와 **그림 6**(`fig6_reinvent_tradeoff.png`)을 삽입.
 
 ### 6. 한계점 및 향후 연구 방향
 - 3개 불릿으로 ① 모델 예측값의 한계(실험적 효능·안전성 아님), ② Tox21 클래스 불균형 및 정적 구조 도킹의 유연성 미반영(`2XKW` 교차 도킹으로 일부 완화), ③ 향후 MD 시뮬레이션·합성 접근성 검토·실험 검증 계획을 간결하게 정리.
