@@ -25,7 +25,7 @@ H2_COLOR = RGBColor(0x2D, 0x37, 0x48)
 MUTED_GRAY = RGBColor(0x4B, 0x55, 0x63)
 
 PAGE_MARGIN = Inches(0.65)
-FIG_WIDTH = Inches(6.25)
+FIG_WIDTH = Inches(6.65)
 FONT_KO = "Malgun Gothic"
 
 
@@ -156,8 +156,20 @@ def add_booktabs_table(doc, tbl_lines):
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_borders_booktabs(table)
 
-    col_max_lens = [max(len(r[c]) if c < len(r) else 1 for r in rows) for c in range(ncols)]
-    col_weights = [max(l, 6) for l in col_max_lens]
+    def est_width(c_idx):
+        best = 7
+        for r in rows:
+            txt = (r[c_idx] if c_idx < len(r) else "").replace("**", "").replace("`", "")
+            # Numeric / percentage columns need enough single-line width so numbers never wrap mid-digit
+            if re.match(r"^[\d,.\-+%()/\s~]+$", txt) and len(txt) >= 4:
+                best = max(best, min(len(txt) + 5, 18))
+            else:
+                # CJK characters are ~1.6x wider than ASCII; cap very long prose columns so short columns stay readable
+                w_eff = sum(1.6 if ord(ch) > 127 else 1.0 for ch in txt)
+                best = max(best, min(w_eff, 36))
+        return best
+
+    col_weights = [est_width(c) for c in range(ncols)]
     total_w = sum(col_weights)
     col_widths = [Inches(7.20 * (w / total_w)) for w in col_weights]
 
@@ -258,15 +270,16 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             if os.path.exists(fpath):
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p_img.paragraph_format.space_before = Pt(5)
+                p_img.paragraph_format.space_before = Pt(4)
                 p_img.paragraph_format.space_after = Pt(0)
                 p_img.paragraph_format.keep_with_next = True
-                p_img.add_run().add_picture(fpath, width=FIG_WIDTH)
+                w_img = Inches(6.40) if "fig4_3d_docking_poses" in fname else FIG_WIDTH
+                p_img.add_run().add_picture(fpath, width=w_img)
 
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_cap.paragraph_format.space_before = Pt(2)
-                p_cap.paragraph_format.space_after = Pt(6)
+                p_cap.paragraph_format.space_after = Pt(5)
                 r_cap = p_cap.add_run(caption)
                 set_run_font(r_cap, size_pt=8.8, italic=True, color=MUTED_GRAY)
             i += 1

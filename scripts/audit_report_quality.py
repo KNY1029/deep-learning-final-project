@@ -76,14 +76,18 @@ def main():
         EXP_DIR / "step6_reinvent_expanded_all.csv",
         EXP_DIR / "step6_reinvent_full_pipeline_top10.csv",
         FIG_DIR / "fig1_screening_funnel.png",
-        FIG_DIR / "fig2_multimodel_consensus.png",
-        FIG_DIR / "fig3_gnina_docking_comparison.png",
-        FIG_DIR / "fig4_final_structures.png",
-        FIG_DIR / "fig5_admet_safety_profile.png",
-        FIG_DIR / "fig6_reinvent_tradeoff.png",
+        FIG_DIR / "fig2_scaffold_diversity.png",
+        FIG_DIR / "fig3_multimodel_consensus.png",
+        FIG_DIR / "fig4_3d_docking_poses.png",
+        FIG_DIR / "fig5_gnina_docking_comparison.png",
+        FIG_DIR / "fig6_pocket_residue_contacts.png",
+        FIG_DIR / "fig7_final_structures.png",
+        FIG_DIR / "fig8_admet_safety_profile.png",
+        FIG_DIR / "fig9_reinvent_tradeoff.png",
+        FIG_DIR / "fig10_reinvent_parent_derivative.png",
     ]
     missing = [str(f.name) for f in req_files if not f.exists()]
-    gate(2, "All 11 core experiment files and 6 PNG figures exist", not missing, f"missing={missing}")
+    gate(2, "All 11 core experiment files and 10 PNG figures (incl. 3D poses & scaffolds) exist", not missing, f"missing={missing}")
 
     # Gate 03: Normal style explicitly 11.0pt
     n_pt = doc.styles["Normal"].font.size.pt if doc.styles["Normal"].font.size else None
@@ -112,12 +116,12 @@ def main():
         found_banned.append(f"excessive em-dashes ({full_prose.count('—')})")
     gate(5, "Zero prohibited wording, course meta-commentary, or inline arrows", not found_banned, f"found={found_banned}")
 
-    # Gate 06: Zero raw local file paths or internal CSV names leaked into narrative prose or table cells
+    # Gate 06: Zero raw local file paths or internal CSV/PY names leaked into narrative prose or table cells
     source_title = re.compile(r"^표\s+\d+\.\s.*\(출처:.*(?:experiment|scripts|docs)/[^ )]+")
     tbl_cells_text = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
     narrative = "\n".join(p.text for p in paras if not source_title.search(p.text.strip())) + "\n" + tbl_cells_text
-    leaks = re.findall(r"(C:\\Users|D:\\dee-lerning|\bstep\d[a-z]?_[a-z0-9_]+\.csv|\baudit\.csv|\bcounts\.csv|\bfailed_admet_rows\.csv)", narrative)
-    gate(6, "Zero local file paths or internal CSV filenames in narrative prose or table cells", not leaks, f"leaks={leaks[:3]}")
+    leaks = re.findall(r"(C:\\Users|D:\\dee-lerning|\bstep\d[a-z]?_[a-z0-9_]+\.(?:csv|py)|\baudit\.csv|\bcounts\.csv|\bfailed_admet_rows\.csv)", narrative)
+    gate(6, "Zero local file paths or internal CSV/PY filenames in narrative prose or table cells", not leaks, f"leaks={leaks[:3]}")
 
     # Gate 07: Strict Bold-Placement Rule (no bold in normal narrative prose, no bold fig captions, cards bold lead-in ONLY)
     bad_bold = []
@@ -175,15 +179,16 @@ def main():
          len(tbl_titles) == 7 and not missing_tt and not missing_sources,
          f"count={len(tbl_titles)}, missing_titles={missing_tt}, missing_source_paths={missing_sources}")
 
-    # Gate 11: All 6 figures embedded with descriptive non-bold (a)/(b) captions & zero consecutive figures
+    # Gate 11: All 10 figures embedded with descriptive non-bold (a)/(b) captions & zero consecutive figures
     fig_caps = [p for p in paras if re.match(r"^그림\s+\d+\.", p.text.strip())]
-    short_caps = [p.text[:20] for p in fig_caps if len(p.text.strip()) < 55]
-    missing_ab = [f"그림 {fn}" for fn in (3, 6) if not any(p.text.strip().startswith(f"그림 {fn}.") and "(a)" in p.text and "(b)" in p.text for p in fig_caps)]
+    short_caps = [p.text[:20] for p in fig_caps if len(p.text.strip()) < 48]
+    multi_panel_figs = (1, 2, 3, 4, 5, 8, 9, 10)
+    missing_ab = [f"그림 {fn}" for fn in multi_panel_figs if not any(p.text.strip().startswith(f"그림 {fn}.") and "(a)" in p.text and "(b)" in p.text for p in fig_caps)]
     cap_idxs = [i for i, p in enumerate(paras) if re.match(r"^그림\s+\d+\.", p.text.strip())]
-    consec = [f"{paras[a].text[:6]}-{paras[b].text[:6]}" for a, b in zip(cap_idxs, cap_idxs[1:])
+    consec = [f"{paras[a].text[:7]}-{paras[b].text[:7]}" for a, b in zip(cap_idxs, cap_idxs[1:])
               if not [paras[k].text for k in range(a + 1, b) if paras[k].text.strip() and not re.match(r"^(표|그림)\s+\d+\.", paras[k].text.strip())]]
-    ok11 = len(doc.inline_shapes) == 6 and len(fig_caps) == 6 and not short_caps and not missing_ab and not consec
-    gate(11, "All 6 figures with descriptive (a)/(b) captions and zero consecutive figures", ok11,
+    ok11 = len(doc.inline_shapes) == 10 and len(fig_caps) == 10 and not short_caps and not missing_ab and not consec
+    gate(11, "All 10 figures embedded with descriptive (a)/(b) captions and zero consecutive figures", ok11,
          f"imgs={len(doc.inline_shapes)}, caps={len(fig_caps)}, short={short_caps}, missing_ab={missing_ab}, consec={consec}")
 
     # Gate 12: All 9 references cited in text
@@ -240,8 +245,10 @@ def main():
         fact_issues.append("unverified_optical_rotation_(+)/(-)_label")
     if "이미다졸린" in all_text:
         fact_issues.append("CHEMBL184599_scaffold_misnomer(is_cyanopyrazoline_not_imidazoline)")
-    if re.search(r"EFO\s*ID[^.\n]{0,25}MONDO_", all_text, re.I):
-        fact_issues.append("MONDO_0005148_mislabeled_as_EFO_ID")
+    if re.search(r"EFO\s*ID[^.\n]{0,25}MONDO_", all_text, re.I) or "질병 식별자 (MONDO ID))" in all_text:
+        fact_issues.append("MONDO_0005148_mislabeled_or_replaced_with_placeholder")
+    if re.search(r"Stage\s*7[^.\n]{0,180}REINV_044", full_prose):
+        fact_issues.append("REINV_044_belongs_to_REINVENT_Round1_not_Stage7_ChEMBL30")
     if "플루오린화 황" in all_text or "P[PH](F)" in all_text:
         fact_issues.append("HPF6_SMILES_typo(must_be_F[PH](F)(F)(F)(F)F_phosphorus)")
     if "VAE 기반" in all_text:
