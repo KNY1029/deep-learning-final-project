@@ -234,8 +234,11 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             i += 1
             continue
 
+        # Strip accidental bold/backtick wrappers around marker lines
+        clean_marker = line.strip("*` ")
+
         # Table Title marker: [TABLE_TITLE: 표 1. ...]
-        m_tt = re.match(r"^\[TABLE_TITLE:\s*(.+)\]$", line)
+        m_tt = re.match(r"^\[TABLE_TITLE:\s*(.+)\]$", clean_marker)
         if m_tt:
             p_tt = doc.add_paragraph()
             p_tt.paragraph_format.space_before = Pt(5)
@@ -247,7 +250,7 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             continue
 
         # Figure marker
-        m_fig = re.match(r"^\[FIGURE:\s*([^|\]]+)(?:\|\s*(.+))?\]$", line)
+        m_fig = re.match(r"^\[FIGURE:\s*([^|\]]+)(?:\|\s*(.+))?\]$", clean_marker)
         if m_fig:
             fname = m_fig.group(1).strip()
             caption = (m_fig.group(2) or fname).strip()

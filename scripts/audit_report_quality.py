@@ -112,11 +112,12 @@ def main():
         found_banned.append(f"excessive em-dashes ({full_prose.count('—')})")
     gate(5, "Zero prohibited wording, course meta-commentary, or inline arrows", not found_banned, f"found={found_banned}")
 
-    # Gate 06: Zero raw local file paths or internal CSV names leaked into narrative prose
+    # Gate 06: Zero raw local file paths or internal CSV names leaked into narrative prose or table cells
     source_title = re.compile(r"^표\s+\d+\.\s.*\(출처:.*(?:experiment|scripts|docs)/[^ )]+")
-    narrative = "\n".join(p.text for p in paras if not source_title.search(p.text.strip()))
+    tbl_cells_text = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
+    narrative = "\n".join(p.text for p in paras if not source_title.search(p.text.strip())) + "\n" + tbl_cells_text
     leaks = re.findall(r"(C:\\Users|D:\\dee-lerning|\bstep\d[a-z]?_[a-z0-9_]+\.csv|\baudit\.csv|\bcounts\.csv|\bfailed_admet_rows\.csv)", narrative)
-    gate(6, "Zero local file paths or internal CSV filenames in narrative prose", not leaks, f"leaks={leaks[:3]}")
+    gate(6, "Zero local file paths or internal CSV filenames in narrative prose or table cells", not leaks, f"leaks={leaks[:3]}")
 
     # Gate 07: Strict Bold-Placement Rule (no bold in normal narrative prose, no bold fig captions, cards bold lead-in ONLY)
     bad_bold = []
@@ -170,9 +171,9 @@ def main():
         title = next((t for t in tbl_titles if t.startswith(f"표 {n}.") or t.startswith(f"표 {n} .")), "")
         if "출처:" not in title or not re.search(r"(?:experiment|scripts|docs)/[^ ,)]+", title):
             missing_sources.append(n)
-    gate(10, "All 7 table titles present; summary tables 2-7 cite source files",
-         not missing_tt and not missing_sources,
-         f"missing_titles={missing_tt}, missing_source_paths={missing_sources}")
+    gate(10, "Exactly 7 table titles present; summary tables 2-7 cite source files",
+         len(tbl_titles) == 7 and not missing_tt and not missing_sources,
+         f"count={len(tbl_titles)}, missing_titles={missing_tt}, missing_source_paths={missing_sources}")
 
     # Gate 11: All 6 figures embedded with descriptive non-bold (a)/(b) captions & zero consecutive figures
     fig_caps = [p for p in paras if re.match(r"^그림\s+\d+\.", p.text.strip())]
@@ -226,17 +227,46 @@ def main():
         fact_issues.append("missing_REINVENT_Round1_hERG_failure_analysis")
     if re.search(r"184[^.\n]{0,40}3종|3개\s*시드[^.\n]{0,40}184", full_prose):
         fact_issues.append("REINVENT_Round1_Round2_seed_conflation(184_came_from_5_seeds)")
-    if re.search(r"MoLFormer[^.\n]{0,35}활성\s*확률|네\s*모델\s*모두[^.\n]{0,25}활성\s*확률", full_prose):
+    for sent in re.split(r"[.\n]+", full_prose):
+        if "MoLFormer" in sent and re.search(r"활성\s*확률", sent):
+            if not re.search(r"(아니|달리|반면|코사인\s*유사도|유사도)", sent):
+                fact_issues.append("MoLFormer_conflated_as_activity_probability(is_cosine_similarity)")
+                break
+    if re.search(r"네\s*모델\s*모두[^.\n]{0,25}활성\s*확률", full_prose):
         fact_issues.append("MoLFormer_conflated_as_activity_probability(is_cosine_similarity)")
     if re.search(r"0\.861[^.\n]{0,30}(높은\s*유전적\s*근거|신뢰도\s*점수)", full_prose):
         fact_issues.append("OpenTargets_score_misinterpreted(overall_association_score)")
     if re.search(r"CHEMBL(358058|142221)[^.\n]{0,25}\([+\-−]\)", all_text):
         fact_issues.append("unverified_optical_rotation_(+)/(-)_label")
+    if "이미다졸린" in all_text:
+        fact_issues.append("CHEMBL184599_scaffold_misnomer(is_cyanopyrazoline_not_imidazoline)")
+    if re.search(r"EFO\s*ID[^.\n]{0,25}MONDO_", all_text, re.I):
+        fact_issues.append("MONDO_0005148_mislabeled_as_EFO_ID")
+    if "플루오린화 황" in all_text or "P[PH](F)" in all_text:
+        fact_issues.append("HPF6_SMILES_typo(must_be_F[PH](F)(F)(F)(F)F_phosphorus)")
+    if "VAE 기반" in all_text:
+        fact_issues.append("REINVENT4_mislabeled_as_VAE(is_sequence_Transformer_RNN_prior)")
+    if "후보 28종" in all_text:
+        fact_issues.append("candidate_count_28_typo(should_be_30_candidates_plus_2_controls_total_32)")
+    for t in doc.tables:
+        for r in t.rows[1:]:
+            c0 = r.cells[0].text.strip()
+            if ("Pioglitazone" in c0 or "Rosiglitazone" in c0 or "PIOGLITAZONE" in c0 or "ROSIGLITAZONE" in c0) and len(r.cells) == 6:
+                if re.search(r"\d\.\d{3}", r.cells[4].text) or re.search(r"\d\.\d{3}", r.cells[5].text):
+                    fact_issues.append("Table4_controls_have_unmeasured_ADMET_numbers(use_em_dash)")
+                    break
+    if not re.search(r"(3D\s*임베딩|임베딩\s*실패|embed_failed|컨포머\s*생성\s*실패|컨포머\s*임베딩)", all_text):
+        fact_issues.append("CHEMBL2373953_failure_cause_missing_3D_embedding")
+    if not re.search(r"CNN\s*(?:Aff|Affinity)[^.\n]{0,25}(6\.0|6\s*이상)", all_text, re.I):
+        fact_issues.append("missing_CNNaff_ge_6.0_in_pass_docking_filter")
     gate(16, "Scientific fact & non-conflation gate (2XKW, Round1/2 separation, MoLFormer similarity, OT score, stereochem)",
          not fact_issues, f"issues={fact_issues}")
 
     # Gate 17: Docking improvement precision (distinguish Vina Aff slight weakening vs CNNscore/CNNaff gain for REINVX_096/173)
-    dock_ok = ("Vina Affinity" in full_prose and ("약화" in full_prose or "낮" in full_prose) and "CNNscore" in full_prose and "CNNaff" in full_prose)
+    has_cnn_s = bool(re.search(r"CNN\s*(?:Pose\s*)?Score", full_prose, re.I))
+    has_cnn_a = bool(re.search(r"CNN\s*(?:Aff|Affinity)", full_prose, re.I))
+    has_vina_caveat = bool(re.search(r"(약화|덜\s*유리|낮아|소폭\s*감소|소폭\s*상승)", full_prose))
+    dock_ok = ("Vina Affinity" in full_prose and has_vina_caveat and has_cnn_s and has_cnn_a)
     gate(17, "Docking metric precision gate (Vina Aff vs CNNscore/CNNaff distinguished for REINVX)", dock_ok)
 
     # Gate 18: Verified bibliography gate (exact 9 authors/sources, zero hallucinated citations)

@@ -2,15 +2,15 @@
 name: screening-report
 description: AI딥러닝 기초 기말 프로젝트(제2형 당뇨병 PPARG 가상 스크리닝)의 결과 검증 및 최종 보고서(report/final.docx, report/final.pdf) 재현 생성에 사용한다.
 recommended_model: solar-pro4
-reasoning_effort: medium
+reasoning_effort: low
 context_window: max
 ---
 
 # AI딥러닝 기초 기말 프로젝트 보고서 작성 Skill (Solar Pro 4 재현용)
 
 ## 1. 목적 및 재현성 원칙 (Blind-Draft & Solar Authorship)
-- 저장소 루트 기준으로 작업하며, **Solar Pro 4 (`recommended_model: solar-pro4`, `reasoning_effort: medium`, `context_window: max`)**가 로컬 `experiment/` 실측 파일만을 근거로 최종 보고서(`report/final.docx`, `report/final.pdf`)를 재현 생성한다.
-- **Solar 모델 스펙과 실행 설정을 구분한다**: 2026-12-20 기준 [Upstage 공식 모델 문서](https://console.upstage.ai/docs/models/solar-pro-4), [Solar Mini 4.5 문서](https://console.upstage.ai/docs/models/solar-mini-4-5), [reasoning 가이드](https://console.upstage.ai/docs/capabilities/generate/reasoning)에 따르면 두 모델의 API 상한은 입력 컨텍스트 512K·출력 128K이며 `low`, `medium`, `high`, `xhigh`, `max`를 지원한다. `none`/`minimal`은 reasoning을 끈다. 이 프로젝트는 Pro 4와 `medium`을 선택한다. Mini 4.5는 비교 모델이며 본 프로젝트 생성 설정으로 사용하지 않는다. 실제 실행의 선택 모델·effort·컨텍스트 한도/사용량은 OpenCode/Omx 실행 화면 또는 API 응답 메타데이터로 별도 확인해 기록한다. 이 저장소의 `opencode.json`은 스킬 경로만 설정하며 모델이나 reasoning을 강제하지 않는다.
+- 저장소 루트 기준으로 작업하며, **Solar Pro 4 (`recommended_model: solar-pro4`, `reasoning_effort: low`, `context_window: max`)**가 로컬 `experiment/` 실측 파일만을 근거로 최종 보고서(`report/final.docx`, `report/final.pdf`)를 재현 생성한다.
+- **Solar 모델 스펙과 실행 설정을 구분한다**: 2026-12-20 기준 [Upstage 공식 모델 문서](https://console.upstage.ai/docs/models/solar-pro-4), [Solar Mini 4.5 문서](https://console.upstage.ai/docs/models/solar-mini-4-5), [reasoning 가이드](https://console.upstage.ai/docs/capabilities/generate/reasoning)에 따르면 두 모델의 API 상한은 입력 컨텍스트 512K·출력 128K이며 `low`, `medium`, `high`, `xhigh`, `max`를 지원한다. `none`/`minimal`은 reasoning을 끈다. Upstage API는 `reasoning_tokens`와 본문 `content_tokens`를 출력 예산(`max_tokens`) 안에서 함께 소모하므로, 장문 한국어 학술 보고서(표 7개·그림 6개·참고문헌 9건) 생성 시 중간 잘림을 방지하고 18개 품질 게이트를 안정적으로 통과하도록 본 프로젝트는 **Pro 4 + `reasoning_effort: low` (`max_tokens >= 32768`)**을 권장 설정으로 고정한다. Mini 4.5는 비교 모델이며 본 프로젝트 생성 설정으로 사용하지 않는다. 실제 실행의 선택 모델·effort·컨텍스트 한도/사용량은 OpenCode/Omx 실행 화면 또는 API 응답 메타데이터로 별도 확인해 기록한다. 이 저장소의 `opencode.json`은 스킬 경로만 설정하며 모델이나 reasoning을 강제하지 않는다.
 - **Blind-Draft 원칙**: Omx 재현 테스트 시 기존 `report/final.docx`나 `report/final_report_master.md`의 저장된 문장을 그대로 복사·재실행하지 말고, **원본 `experiment/` CSV/JSON에서 직접 새 문장을 작성해 보고서와 DOCX 빌드 코드를 재현**한다. 재현 전 기존 제출본은 출력 경로 밖에 읽기 전용으로 보존해 두고, 생성 후 차이점을 비교한다.
 - `scripts/verify_pipeline_all.py`는 저장된 중간 CSV를 입력으로 선택된 집계·필터 결과가 일치하는지 보는 **정합성 감사**다. 원본 ChEMBL에서 모델 추론·도킹을 다시 수행하지 않으므로 이 스크립트의 통과를 전체 파이프라인 재현으로 간주하지 않는다. Omx 재현은 제출본과 분리된 출력 경로에서 새 세션으로 보고서를 독립 생성한 다음, 생성이 끝난 뒤에만 제출본과 비교한다.
 - 재현성 평가의 목적은 문장 단위 암기가 아니라 **프로젝트 범위, 핵심 분석 흐름, 선별 후보 결론, 증거 기반 한계 해석 및 비슷한 분량·깊이**의 재현이다.
@@ -32,12 +32,17 @@ context_window: max
 - 시각화 이미지 6종 (`experiment/figures/`): `fig1_screening_funnel.png`, `fig2_multimodel_consensus.png`, `fig3_gnina_docking_comparison.png`, `fig4_final_structures.png`, `fig5_admet_safety_profile.png`, `fig6_reinvent_tradeoff.png`
 
 ## 2.1. 과학적 사실 엄밀성 가드레일 (Gate 16–18 강제 검증 — 절대 위반 금지)
-1. **REINVENT4 1차·2차 실행 엄격 분리**: 1차 탐색(`step6_reinvent_evaluated_top10.csv`, 3종 Seed → `49`종 생성, 상위 10종 중 엄격 ADMET **`0/10` 전원 `hERG > 0.2` 탈락**)과 2차 확장(`step6_reinvent_expanded_all.csv` & `step6_reinvent_full_pipeline_top10.csv`, **5종 Seed** → `184`종 생성, **`60/184` 통과**, 상위 10종 **전원 ADMET 통과**)을 절대 섞어 쓰지 않는다.
-2. **도킹 지표 구분**: `REINVX_096`과 `REINVX_173`은 부모 `CHEMBL358058`(`Aff -7.77`) 대비 **`Vina Affinity`는 소폭 약화**(`-7.66`, `-7.40`)되었으나 **`CNNscore`와 `CNNaff`가 향상**되었음을 지표별로 정확히 구분한다. (세 도킹 지표가 모두 개선된 것은 `REINVX_140` vs 부모 `CHEMBL184599`.)
-3. **모델 출력 의미 구분**: `Tox21 GNN 3종`은 `NR-PPAR-gamma` 활성 확률, `IBM MoLFormer-XL`은 대조 약물(`Pioglitazone`, `Rosiglitazone`)과의 **임베딩 코사인 유사도**이다. 네 모델 모두 PPARG 활성 확률을 예측한다고 혼동 서술하지 않는다.
-4. **Open Targets 점수 정확한 해석**: `0.861`/`0.868`은 여러 근거 유형을 통합한 **종합 연관 점수(overall association score)**이며, "높은 유전적 근거"나 "신뢰도 점수"로 해석하지 않는다.
-5. **입체이성질체 표기**: `CHEMBL358058`/`CHEMBL142221`에 실험적 근거 없는 광학회전 표기 `(+)`/`(-)`를 붙이지 않고 거울상 입체이성질체 쌍으로 서술하며, `PDB 2XKW` 교차 도킹 결과를 반드시 포함한다.
-6. **참고문헌 검증**: `7. 참고문헌`의 9개 항목은 반드시 `experiment/references_verified.json`의 원 논문 저자(`Zdrazil`, `Swanson`, `Li`, `Ross`, `McNutt`, `Loeffler`)와 출처를 정확히 사용한다.
+1. **REINVENT4 1차·2차 실행 엄격 분리 및 생성 메커니즘 정확 기재**:
+   - **1차 탐색**(`step6_reinvent_generated.csv`, `step6_reinvent_evaluated_top10.csv`): 3종 Seed(`CHEMBL5314241`, `CHEMBL358058`, `CHEMBL142221`)로 `49`종을 생성한 뒤 QED 기준 상위 10종(모두 부모 `hERG 0.183` 경계였던 `CHEMBL5314241` 파생)을 사후 평가한 결과 **`0/10` 전원 `hERG > 0.2` 탈락**(도킹 범위 `-7.58 ~ +15.25 kcal/mol`, `REINV_044` 입체 충돌 1건 포함).
+   - **2차 확장**(`step6_reinvent_expanded_all.csv`, `step6_reinvent_full_pipeline_top10.csv`): 생성 모델 내부에 RL 최적화를 추가한 것이 아니라, **5종 전체 Seed(`CHEMBL5314241`, `CHEMBL358058`, `CHEMBL142221`, `CHEMBL184599`, `CHEMBL1077087`)로 Mol2Mol 유사도 샘플링을 `184`종으로 확장한 뒤 184종 전체에 ADMET-AI 사후 전수 스크리닝을 선적용해 `60/184`(`32.6%`)을 확보**하고 상위 10종을 풀 파이프라인 순환 검증한 절차다. **표 6**에는 반드시 `REINVX_096`, `REINVX_173`, `REINVX_140`을 포함한 대표 6종을 기재한다.
+2. **Consensus 규칙·도킹 실패 원인·3중 도킹 필터 정확 기재**:
+   - **Consensus 규칙**: 927종 내 각 모델 점수를 백분위(`0~1`, 높을수록 우수, 상위 30% = `pct_rank >= 0.70`)로 환산하고, `models_in_top30pct`(4개 모두 상위 30% 진입 `7`종, 3개 이상 `168`종) → `min_pct_rank` → `median_pct_rank` 내림차순으로 정렬해 상위 `30`종을 선별했다(30종 모두가 4개 모델 전부 상위 30%인 것이 아님).
+   - **도킹 실패 및 3중 필터**: `CHEMBL2373953`은 GNINA 포즈 탐색 실패가 아니라 도킹 전 **RDKit 3D 컨포머 임베딩 실패(`embed_failed`)**다. 최종 5종 선별(`pass_docking_filter`)은 `Vina Aff <= -6.0`(13종), `CNNscore >= 0.70`(11종), **`CNNaff >= 6.0`(5종)**의 3중 조건을 모두 충족하는 기준이다.
+3. **도킹 지표 구분**: `REINVX_096`과 `REINVX_173`은 부모 `CHEMBL358058`(`Aff -7.77`) 대비 **`Vina Affinity`는 소폭 약화**(`-7.66`, `-7.40`)되었으나 **`CNNscore`와 `CNNaff`가 향상**되었음을 지표별로 정확히 구분한다. (세 도킹 지표가 모두 개선된 것은 `REINVX_140` vs 부모 `CHEMBL184599`.)
+4. **모델 출력 의미 및 화학 골격 정확 표기**: `Tox21 GNN 3종`은 `NR-PPAR-gamma` 활성 확률, `IBM MoLFormer-XL`은 대조 약물(`Pioglitazone`, `Rosiglitazone`)과의 **임베딩 코사인 유사도**이다. `CHEMBL184599`는 시아노피라졸린(cyanopyrazoline)-하이드록시아다만탄 골격이며 이미다졸린(imidazoline)으로 오기하지 않는다.
+5. **Open Targets 점수 정확한 해석**: `0.861`/`0.868`은 여러 근거 유형을 통합한 **종합 연관 점수(overall association score)**이며, "높은 유전적 근거"나 "신뢰도 점수"로 해석하지 않는다.
+6. **입체이성질체 표기**: `CHEMBL358058`/`CHEMBL142221`에 실험적 근거 없는 광학회전 표기 `(+)`/`(-)`를 붙이지 않고 거울상 입체이성질체 쌍으로 서술하며, `PDB 2XKW` 교차 도킹 결과를 반드시 포함한다.
+7. **참고문헌 검증**: `7. 참고문헌`의 9개 항목은 반드시 `experiment/references_verified.json`의 원 논문 저자(`Zdrazil`, `Swanson`, `Li`, `Ross`, `McNutt`, `Loeffler`)와 출처를 정확히 사용한다.
 
 ## 3. 용어·금지 표현 및 학술 서술 규칙 (Humanizer & Evidence Discipline)
 - **금지 표현 (절대 사용 금지)**:
