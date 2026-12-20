@@ -55,7 +55,7 @@ python scripts/verify_skill_numbers.py
 > Follow `skill/screening-report/SKILL.md` end-to-end:
 > 1. Run `python scripts/verify_pipeline_all.py` and `python scripts/step7_generate_figures.py` to confirm data integrity and all 10 high-resolution figures (`experiment/figures/fig1_*.png`–`fig10_*.png`).
 > 2. Inspect `experiment/*.csv`, `experiment/target_selection.json`, `experiment/references_verified.json`, and `experiment/attempt_log.md`.
-> 3. Author a fresh, visual-first Korean academic report from scratch (do NOT copy saved sentences from prior drafts or from `SKILL.md`; keep paragraphs concise at 2–3 sentences, 11.0pt body font, 7 Booktabs tables <= 6 columns, all 10 figures embedded, and all 9 verified references with exact DOIs and `PMID:` identifiers).
+> 3. Author a fresh, complete Korean academic report from scratch (do NOT copy saved sentences from prior drafts or from `SKILL.md`, and do NOT modify any validation scripts).
 > 4. Build `report/final.docx` (and `report/final.pdf` if a local renderer is available) and run all three mandatory verification-and-repair rounds in Section 6.1 of `SKILL.md` until `python scripts/audit_report_quality.py` prints `SUMMARY: 22/22 PASSED, 0 FAILED` (including `check_numbers.py` 0 unmatched, `verify_citations.py` PASS, and `verify_skill_numbers.py` PASS). Never edit or weaken the audit scripts.
 >
 > Do not fabricate numbers, chemical IDs, DOIs or PMIDs, and do not sum raw model scores with distinct units. The 20-page cap applies to the submitted report; an evaluation reproduction is not penalized solely for page differences."

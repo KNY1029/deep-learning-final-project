@@ -74,10 +74,33 @@ def despine(ax):
 # ---------------------------------------------------------------------------
 # Figure 1: End-to-End Multi-Architecture Pipeline & Screening Funnel (2-panel)
 # ---------------------------------------------------------------------------
+def compute_oneway_nearest_heavy_atom_rms() -> float:
+    cryst_lines = open(os.path.join(DOCK_DIR, "autobox_ligand_8N6.pdb"), encoding="utf-8").read().splitlines()
+    cryst_pts = np.array([
+        [float(ln[30:38]), float(ln[38:46]), float(ln[46:54])]
+        for ln in cryst_lines
+        if ln.startswith(("HETATM", "ATOM  ")) and (ln[76:78].strip() or ln[12:16].strip()[0]) != "H"
+    ])
+    mol = Chem.SDMolSupplier(os.path.join(DOCK_DIR, "poses", "PIOGLITAZONE_CTRL_docked.sdf"), removeHs=True)[0]
+    conf = mol.GetConformer()
+    pio_pts = np.array([[conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y, conf.GetAtomPosition(i).z]
+                        for i in range(mol.GetNumAtoms()) if mol.GetAtomWithIdx(i).GetSymbol() != "H"])
+    d2 = np.min(np.sum((pio_pts[:, None, :] - cryst_pts[None, :, :]) ** 2, axis=2), axis=1)
+    return float(np.sqrt(np.mean(d2)))
+
+
 def make_fig1_funnel():
     counts = pd.read_csv(os.path.join(EXP_DIR, "counts.csv"))
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
     n_final5 = int(final_df["pass_docking_filter"].sum())
+    c_vals = list(counts["count"].astype(int).values)
+    n_fail = len(pd.read_csv(os.path.join(EXP_DIR, "failed_admet_rows.csv")))
+    n_scaf = int(pd.read_csv(os.path.join(EXP_DIR, "step3_scaffold_representatives.csv"))["scaffold"].nunique())
+    r1_df = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_evaluated_top10.csv"))
+    n_r1_pass = int(r1_df["pass_admet_filter"].sum()) if "pass_admet_filter" in r1_df.columns else 0
+    r2_all = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_expanded_all.csv"))
+    n_r2_pass = int(r2_all["pass_admet_filter"].sum())
+    rms_pio = compute_oneway_nearest_heavy_atom_rms()
 
     fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(11.2, 4.3), gridspec_kw={"width_ratios": [1.05, 1.25]}, layout="constrained")
 
@@ -89,10 +112,10 @@ def make_fig1_funnel():
 
     boxes = [
         (8.55, "#F1F5F9", "#475569", "1. Target & Wild-Type 3D Structures", "T2DM (MONDO_0005148) -> PPARG (P37231) | PDB 5Y2O (1.80 Å) & 2XKW"),
-        (6.85, "#E0F2FE", OI["blue"], "2. ChEMBL 37 + ADMET-AI + Murcko Scaffold", "MLP/Chemprop ADMET (2.90M -> 1,720) -> 747 Scaffolds (927 Reps)"),
-        (5.15, "#FEF3C7", OI["orange"], "3. Multi-Model Rank Consensus (No Raw Sum)", "Tox21 GNN x3 (GCN, GAT, AttentiveFP) + IBM MoLFormer-XL -> Top 30"),
-        (3.45, "#DCFCE7", OI["green"], "4. GNINA v1.3.3 GPU 3D CNN Docking", "5Y2O Redocking (0.98 Å) & Triple Filter + 2XKW Cross-Docking -> Final 5"),
-        (1.55, "#FCE7F3", OI["purple"], "5. REINVENT4 Mol2Mol Circular Expansion", "R1 Diagnosis (0/10 hERG) -> R2 5-Seed 184 Gen (60 Pass) -> Full Cycle"),
+        (6.85, "#E0F2FE", OI["blue"], "2. ChEMBL 37 + ADMET-AI + Murcko Scaffold", f"Chemprop/MLP ADMET ({c_vals[0]/1e6:.2f}M -> {c_vals[4]:,}) -> {n_scaf} Scaffolds ({c_vals[5]} Reps)"),
+        (5.15, "#FEF3C7", OI["orange"], "3. Multi-Model Rank Consensus (No Raw Sum)", f"Tox21 GNN x3 (GCN, GAT, AttentiveFP) + IBM MoLFormer-XL -> Top {c_vals[6]}"),
+        (3.45, "#DCFCE7", OI["green"], "4. GNINA v1.3.3 GPU 3D CNN Docking", f"5Y2O Redocking ({rms_pio:.2f} Å) & Triple Filter + 2XKW Cross-Docking -> Final {n_final5}"),
+        (1.55, "#FCE7F3", OI["purple"], "5. REINVENT4 Mol2Mol Circular Expansion", f"R1 Diagnosis ({n_r1_pass}/{len(r1_df)} hERG) -> R2 5-Seed {len(r2_all)} Gen ({n_r2_pass} Pass) -> Full Cycle"),
     ]
     for y, bg, ec, title, sub in boxes:
         rect = FancyBboxPatch((0.35, y - 0.62), 9.3, 1.22, boxstyle="round,pad=0.12,rounding_size=0.22",
@@ -131,10 +154,20 @@ def make_fig1_funnel():
     ax1.grid(axis="x", linestyle="--", alpha=0.35)
     despine(ax1)
 
-    notes = ["", " (-15 invalid)", " (39.7%)", " (46.3%)", " (0.32% bottleneck)", " (747 scaffolds)", " (Top 30)", " (-1 3D embed)", " (Triple filter)"]
+    notes = [
+        "",
+        f" (-{n_fail} invalid)",
+        f" ({100.0 * c_vals[2] / c_vals[1]:.1f}%)",
+        f" ({100.0 * c_vals[3] / c_vals[2]:.1f}%)",
+        f" ({100.0 * c_vals[4] / c_vals[3]:.2f}% bottleneck)",
+        f" ({n_scaf} scaffolds)",
+        f" (Top {c_vals[6]})",
+        f" (-{c_vals[6] - c_vals[7]} 3D embed)",
+        " (Triple filter)",
+    ]
     for bar, v, nt in zip(bars, vals, notes):
         ax1.text(v * 1.18, bar.get_y() + bar.get_height() / 2, f"{v:,}{nt}",
-                 va="center", ha="left", fontsize=7.6, fontweight="bold", color=OI["dark"])
+                 va="center", ha="left", fontsize=9.0, fontweight="bold", color=OI["dark"])
 
     plt.savefig(os.path.join(FIG_DIR, "fig1_screening_funnel.png"), dpi=300, facecolor="white")
     plt.close()
@@ -195,20 +228,22 @@ def make_fig2_scaffold_diversity():
         if r["chembl_id"] != "CHEMBL142221":
             lbl = "CHEMBL358058/142221" if r["chembl_id"] == "CHEMBL358058" else r["chembl_id"]
             ax_a.annotate(lbl, (r["molecular_weight"], r["logP"]), xytext=(4, 4), textcoords="offset points", fontsize=6.9, fontweight="bold", color=OI["vermilion"])
+    n_scaf_fig2 = int(s3_rep["scaffold"].nunique())
     ax_a.set_xlabel("Molecular Weight (Da, Filter: 200–500)", fontweight="bold", fontsize=8.3)
     ax_a.set_ylabel("Calculated LogP (Ro5 <= 5)", fontweight="bold", fontsize=8.3)
-    ax_a.set_title("(a) Stage 4–5 Chemical Space\n(747 Unique Murcko Scaffolds)", fontweight="bold", fontsize=9.2)
+    ax_a.set_title(f"(a) Stage 4–5 Chemical Space\n({n_scaf_fig2} Unique Murcko Scaffolds)", fontweight="bold", fontsize=9.2)
     ax_a.set_xlim(190, 510)
     ax_a.legend(loc="lower right", fontsize=7.0, frameon=True, facecolor="white")
     ax_a.grid(True, linestyle=":", alpha=0.4)
     despine(ax_a)
 
     # (b) 4 unique Bemis-Murcko scaffolds of Final 5 (top: full molecule w/ cyan scaffold highlight, bottom: extracted scaffold)
+    f5_idx = f5_pass.set_index("chembl_id")
     rep_rows = [
-        ("CHEMBL5314241", "QED 0.823 | Pyridine-Bicyclic"),
-        ("CHEMBL358058 / 142221", "QED 0.743 | Enantiomer Pair"),
-        ("CHEMBL184599", "QED 0.806 | Cyanopyrazoline"),
-        ("CHEMBL1077087", "QED 0.757 | Decalin Acid"),
+        ("CHEMBL5314241", f"QED {f5_idx.loc['CHEMBL5314241', 'QED']:.3f} | Pyridine-Bicyclic"),
+        ("CHEMBL358058 / 142221", f"QED {f5_idx.loc['CHEMBL358058', 'QED']:.3f} | Enantiomer Pair"),
+        ("CHEMBL184599", f"QED {f5_idx.loc['CHEMBL184599', 'QED']:.3f} | Cyanopyrazoline"),
+        ("CHEMBL1077087", f"QED {f5_idx.loc['CHEMBL1077087', 'QED']:.3f} | Decalin Acid"),
     ]
     smi_list = [
         f5_pass.loc[f5_pass["chembl_id"] == "CHEMBL5314241", "SMILES"].iloc[0],
@@ -227,7 +262,7 @@ def make_fig2_scaffold_diversity():
         ax_top.set_xticks([])
         ax_top.set_yticks([])
         prefix = "(b) " if col_i == 1 else ""
-        ax_top.set_title(f"{prefix}{cid}\n{sub}", fontsize=7.6, fontweight="bold", color="#1E293B")
+        ax_top.set_title(f"{prefix}{cid}\n{sub}", fontsize=9.0, fontweight="bold", color="#1E293B")
         for sp in ax_top.spines.values():
             sp.set_edgecolor("#CBD5E1")
 
@@ -281,7 +316,7 @@ def make_fig3_consensus():
             (r["gnn_median_pct"], r["molformer_cos_max_ctrl"]),
             xytext=(dx, dy),
             textcoords="offset points",
-            fontsize=7.6,
+            fontsize=9.0,
             fontweight="bold",
             color=OI["vermilion"],
             arrowprops=dict(arrowstyle="-", color=OI["vermilion"], lw=0.6, alpha=0.7),
@@ -290,8 +325,8 @@ def make_fig3_consensus():
     ax0.axvline(0.70, color="#666666", linestyle="--", linewidth=0.9, label="Top 30% Cutoff (0.70)")
     ax0.set_xlabel("Tox21 GNN (GCN/GAT/AttentiveFP) Median Percentile Rank", fontweight="bold")
     ax0.set_ylabel("IBM MoLFormer-XL Cosine Similarity (Max vs Controls)", fontweight="bold")
-    ax0.set_title("(a) 927-Scaffold Multi-Model Consensus Space", fontweight="bold", fontsize=9.8)
-    ax0.legend(loc="lower left", fontsize=7.5, frameon=True, facecolor="white")
+    ax0.set_title(f"(a) {len(df)}-Representative Multi-Model Consensus Space", fontweight="bold", fontsize=9.8)
+    ax0.legend(loc="lower left", fontsize=8.6, frameon=True, facecolor="white")
     ax0.grid(True, linestyle=":", alpha=0.35)
     despine(ax0)
 
@@ -304,15 +339,15 @@ def make_fig3_consensus():
     mat = show_df[cols].values
     im = ax1.imshow(mat, cmap="YlGnBu", vmin=0.45, vmax=1.0, aspect="auto")
     ax1.set_xticks(np.arange(4))
-    ax1.set_xticklabels(["Tox21\nGCN", "Tox21\nGAT", "Tox21\nAttentiveFP", "MoLFormer\nCosine"], fontsize=8.0, fontweight="bold")
+    ax1.set_xticklabels(["Tox21\nGCN", "Tox21\nGAT", "Tox21\nAttentiveFP", "MoLFormer\nCosine"], fontsize=9.0, fontweight="bold")
     ylabels = [f"★ {c}" if c in final5_ids else c for c in show_df["chembl_id"]]
     ax1.set_yticks(np.arange(len(show_df)))
-    ax1.set_yticklabels(ylabels, fontsize=7.8, fontweight="bold")
+    ax1.set_yticklabels(ylabels, fontsize=8.8, fontweight="bold")
     for r_i in range(mat.shape[0]):
         for c_i in range(mat.shape[1]):
             val = mat[r_i, c_i]
             tc = "white" if val >= 0.80 else "#111827"
-            ax1.text(c_i, r_i, f"{val:.2f}", ha="center", va="center", fontsize=7.6, fontweight="bold", color=tc)
+            ax1.text(c_i, r_i, f"{val:.2f}", ha="center", va="center", fontsize=9.0, fontweight="bold", color=tc)
     ax1.set_title("(b) Per-Model Percentile Ranks (★ = Final 5)", fontweight="bold", fontsize=9.8)
     cb = fig.colorbar(im, ax=ax1, fraction=0.045, pad=0.03)
     cb.set_label("Percentile Rank (0–1)", fontsize=7.8)
@@ -369,7 +404,7 @@ def render_3dmol_panel(rec_pdb, ligands, key_residues, width=820, height=620):
     for resi, resn in key_residues:
         v.addStyle({"model": 0, "resi": resi}, {"stick": {"colorscheme": "whiteCarbon", "radius": 0.12}})
         v.addResLabels({"model": 0, "resi": resi},
-                       {"fontSize": 12, "fontColor": "#1E293B", "backgroundColor": "#F8FAFC", "backgroundOpacity": 0.78})
+                       {"fontSize": 16, "fontColor": "#1E293B", "backgroundColor": "#F8FAFC", "backgroundOpacity": 0.78})
     for idx, (fmt, data, colorscheme, radius, opacity) in enumerate(ligands, start=1):
         v.addModel(data, fmt)
         st = {"stick": {"colorscheme": colorscheme, "radius": radius}}
@@ -406,38 +441,49 @@ def make_fig4_3d_poses():
     c358_sdf, c358_pts = get_sdf_first_pose_and_coords(os.path.join(DOCK_DIR, "poses", "CHEMBL358058_docked.sdf"))
     c142_sdf, _ = get_sdf_first_pose_and_coords(os.path.join(DOCK_DIR, "poses", "CHEMBL142221_docked.sdf"))
     c531_sdf, c531_pts = get_sdf_first_pose_and_coords(os.path.join(DOCK_DIR, "poses", "CHEMBL5314241_docked.sdf"))
-    r096_sdf, r096_pts = get_sdf_first_pose_and_coords(os.path.join(DOCK_DIR, "poses", "REINVX_096_docked.sdf"))
+    c184_sdf, c184_pts = get_sdf_first_pose_and_coords(os.path.join(DOCK_DIR, "poses", "CHEMBL184599_docked.sdf"))
+
+    gnina_df = pd.read_csv(os.path.join(EXP_DIR, "step5_gnina_results.csv")).set_index("chembl_id")
+    rms_pio = compute_oneway_nearest_heavy_atom_rms()
+    pio_row = gnina_df.loc["PIOGLITAZONE_CTRL"]
+    c358_row = gnina_df.loc["CHEMBL358058"]
+    c142_row = gnina_df.loc["CHEMBL142221"]
+    c531_row = gnina_df.loc["CHEMBL5314241"]
+    c184_row = gnina_df.loc["CHEMBL184599"]
 
     panels = [
         (
-            "(a) Positive Control Redocking Validation\nCrystal 8N6 (Gray) vs Docked Pioglitazone (Green, -7.62 / CNN 0.950, RMS 0.98 Å)",
+            f"(a) Pioglitazone redocking\nOne-way nearest-atom RMS {rms_pio:.2f} \u00c5",
             [("pdb", cryst_8n6, "grayCarbon", 0.16, 0.85), ("sdf", pio_sdf, "greenCarbon", 0.24, 1.0)],
             [(289, "SER"), (327, "TYR"), (449, "HIS"), (473, "TYR"), (285, "CYS")],
         ),
         (
-            "(b) Top Enantiomer Pair in 5Y2O Pocket\nCHEMBL358058 (Cyan, -7.77) vs Enantiomer CHEMBL142221 (Orange, -6.83)",
+            "(b) Enantiomer pair\nCHEMBL358058 / CHEMBL142221",
             [("pdb", cryst_8n6, "grayCarbon", 0.11, 0.45), ("sdf", c142_sdf, "orangeCarbon", 0.20, 0.92), ("sdf", c358_sdf, "cyanCarbon", 0.24, 1.0)],
             parse_pdb_pocket_residues(rec_pdb, c358_pts, cutoff=3.7),
         ),
         (
-            "(c) Highest-QED Hit CHEMBL5314241 in 5Y2O\nDocked Pose (Magenta, -7.21 / CNNaff 6.995) near TYR327 & LEU340",
+            "(c) Final candidate\nCHEMBL5314241",
             [("pdb", cryst_8n6, "grayCarbon", 0.11, 0.45), ("sdf", c531_sdf, "magentaCarbon", 0.24, 1.0)],
             parse_pdb_pocket_residues(rec_pdb, c531_pts, cutoff=3.5),
         ),
         (
-            "(d) REINVENT4 Lead REINVX_096 vs Parent CHEMBL358058\nParent (Cyan, CNN 0.867) vs REINVX_096 (Yellow-Green, -7.66 / CNN 0.910)",
-            [("sdf", c358_sdf, "cyanCarbon", 0.16, 0.72), ("sdf", r096_sdf, "greenCarbon", 0.25, 1.0)],
-            parse_pdb_pocket_residues(rec_pdb, r096_pts, cutoff=3.6),
+            "(d) Final candidate\nCHEMBL184599",
+            [("pdb", cryst_8n6, "grayCarbon", 0.11, 0.45), ("sdf", c184_sdf, "orangeCarbon", 0.24, 1.0)],
+            parse_pdb_pocket_residues(rec_pdb, c184_pts, cutoff=3.6),
         ),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.8, 7.6), layout="constrained")
-    for ax, (title, ligs, res_list) in zip(axes.flat, panels):
+    # Panel images are 820x620 (aspect 1.32); at 1x4 each axes is ~2.7" wide, so ~2.05" of
+    # image height plus the two-line title fills the canvas. A taller canvas would only add
+    # dead whitespace under the panels and waste page budget in the DOCX.
+    fig, axes = plt.subplots(1, 4, figsize=(11.2, 2.9), layout="constrained")
+    for ax, (title, ligs, res_list) in zip(np.atleast_1d(axes), panels):
         im = render_3dmol_panel(rec_pdb, ligs, res_list)
         ax.imshow(im)
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(title, fontsize=8.4, fontweight="bold", color="#111827")
+        ax.set_title(title, fontsize=10.2, fontweight="bold", color="#111827")
         for sp in ax.spines.values():
             sp.set_edgecolor("#CBD5E1")
             sp.set_linewidth(0.9)
@@ -453,16 +499,10 @@ def make_fig5_docking_metrics():
     gnina = pd.read_csv(os.path.join(EXP_DIR, "step5_gnina_results.csv"))
     cross = pd.read_csv(os.path.join(EXP_DIR, "step5_cross_docking_2xkw.csv"))
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
-    reinvx = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_admet_passed_docked.csv"))
-
     ctrl = gnina.loc[gnina["is_control"], ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].copy()
     ctrl["group"] = "Control"
     f5 = final_df.loc[final_df["pass_docking_filter"], ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].copy()
     f5["group"] = "ChEMBL Final 5"
-    r3 = reinvx.loc[reinvx["gen_id"].isin(["REINVX_096", "REINVX_173", "REINVX_140"]),
-                    ["gen_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity"]].rename(columns={"gen_id": "chembl_id"}).copy()
-    r3["group"] = "REINVENT4 (ADMET Pass)"
-
     cd_df = pd.concat([ctrl, f5], ignore_index=True).merge(cross[["chembl_id", "aff_2xkw_kcal"]], on="chembl_id", how="left")
     fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.3), layout="constrained")
 
@@ -472,30 +512,30 @@ def make_fig5_docking_metrics():
     axes[0].bar(x0 + w0 / 2, -cd_df["aff_2xkw_kcal"], width=w0, color=OI["skyblue"], edgecolor="#222222", linewidth=0.5, label="PDB 2XKW (2.02 Å)")
     axes[0].axhline(6.0, color=OI["vermilion"], linestyle="--", linewidth=0.9, label="Filter (-6.0 kcal/mol)")
     axes[0].set_xticks(x0)
-    axes[0].set_xticklabels(cd_df["chembl_id"], rotation=35, ha="right", fontsize=7.8, fontweight="bold")
+    axes[0].set_xticklabels(cd_df["chembl_id"], rotation=35, ha="right", fontsize=8.8, fontweight="bold")
     axes[0].set_ylabel("-Vina Affinity (kcal/mol, higher = stronger)", fontweight="bold")
     axes[0].set_title("(a) Cross-Docking Consistency: 5Y2O vs. 2XKW", fontweight="bold")
-    axes[0].legend(fontsize=7.6, frameon=True, facecolor="white")
+    axes[0].legend(fontsize=9.0, frameon=True, facecolor="white")
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[0])
 
-    plot_df = pd.concat([ctrl, f5, r3], ignore_index=True)
-    color_map = {"Control": OI["gray"], "ChEMBL Final 5": OI["blue"], "REINVENT4 (ADMET Pass)": OI["green"]}
+    plot_df = pd.concat([ctrl, f5], ignore_index=True)
+    color_map = {"Control": OI["gray"], "ChEMBL Final 5": OI["blue"]}
     colors = [color_map[g] for g in plot_df["group"]]
     x1 = np.arange(len(plot_df))
     w1 = 0.38
     axes[1].bar(x1 - w1 / 2, plot_df["gnina_cnn_affinity"], width=w1, color=colors, alpha=0.92, edgecolor="#222222", linewidth=0.5, label="CNN Affinity (>=6.0)")
     axes[1].bar(x1 + w1 / 2, plot_df["gnina_cnn_pose_score"] * 10.0, width=w1, color=colors, alpha=0.40, hatch="//", edgecolor="#222222", linewidth=0.5, label="CNN Pose Score (x10, >=7.0)")
     axes[1].set_xticks(x1)
-    axes[1].set_xticklabels(plot_df["chembl_id"], rotation=35, ha="right", fontsize=7.8, fontweight="bold")
+    axes[1].set_xticklabels(plot_df["chembl_id"], rotation=35, ha="right", fontsize=8.8, fontweight="bold")
     axes[1].set_ylabel("GNINA 3D CNN Metric", fontweight="bold")
     axes[1].set_title("(b) 5Y2O 3D CNN Affinity & Pose Scores", fontweight="bold")
-    axes[1].legend(fontsize=7.6, frameon=True, facecolor="white")
+    axes[1].legend(fontsize=9.0, frameon=True, facecolor="white")
     axes[1].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[1])
 
     handles = [Patch(facecolor=v, edgecolor="#222222", label=k) for k, v in color_map.items()]
-    fig.legend(handles=handles, loc="outside upper center", ncol=3, fontsize=8.4, frameon=False)
+    fig.legend(handles=handles, loc="outside upper center", ncol=2, fontsize=8.4, frameon=False)
 
     plt.savefig(os.path.join(FIG_DIR, "fig5_gnina_docking_comparison.png"), dpi=300, facecolor="white")
     plt.close()
@@ -521,9 +561,6 @@ def make_fig6_residue_contacts():
         "CHEMBL142221",
         "CHEMBL184599",
         "CHEMBL1077087",
-        "REINVX_096",
-        "REINVX_173",
-        "REINVX_140",
     ]
     key_res = [
         "GLU259", "ARG280", "ILE281", "GLY284", "CYS285", "ARG288", "SER289",
@@ -545,20 +582,20 @@ def make_fig6_residue_contacts():
     fig, ax = plt.subplots(figsize=(11.0, 3.9), layout="constrained")
     im = ax.imshow(mat, cmap="YlGnBu_r", vmin=2.5, vmax=5.5, aspect="auto")
     ax.set_xticks(np.arange(len(key_res)))
-    ax.set_xticklabels(key_res, rotation=38, ha="right", fontsize=8.0, fontweight="bold")
+    ax.set_xticklabels(key_res, rotation=38, ha="right", fontsize=9.0, fontweight="bold")
     ax.set_yticks(np.arange(len(lig_names)))
-    ax.set_yticklabels(lig_names, fontsize=8.0, fontweight="bold")
+    ax.set_yticklabels(lig_names, fontsize=9.0, fontweight="bold")
 
     for r_i in range(mat.shape[0]):
         for c_i in range(mat.shape[1]):
             v = mat[r_i, c_i]
-            if v <= 4.2:
+            if v < 6.0:
                 tc = "white" if v <= 3.3 else "#111827"
-                ax.text(c_i, r_i, f"{v:.1f}", ha="center", va="center", fontsize=7.2, fontweight="bold", color=tc)
+                ax.text(c_i, r_i, f"{v:.1f}", ha="center", va="center", fontsize=8.4, fontweight="bold", color=tc)
 
     ax.axhline(0.5, color="#334155", linewidth=1.1, linestyle="--")
     ax.axhline(5.5, color="#009E73", linewidth=1.1, linestyle="--")
-    ax.set_title("PDB 5Y2O Binding-Pocket Minimum Heavy-Atom Contact Distance Matrix (Å; Annotated <= 4.2 Å)", fontweight="bold", fontsize=9.8)
+    ax.set_title("PDB 5Y2O Pocket Contact Distances (\u00c5; values < 6.0 \u00c5 shown; capped cells blank)", fontweight="bold", fontsize=9.8)
     cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
     cb.set_label("Min Distance (Å)", fontsize=8.0)
 
@@ -567,7 +604,7 @@ def make_fig6_residue_contacts():
 
 
 # ---------------------------------------------------------------------------
-# Figure 7: High-Clarity 2D Chemical Structure Cards (Control + Final 5 + Top 2 REINVX)
+# Figure 7: High-Clarity 2D Chemical Structure Cards (Control + Final 5)
 # ---------------------------------------------------------------------------
 def render_clean_mol(smiles, size=(380, 250)):
     mol = Chem.MolFromSmiles(smiles)
@@ -589,7 +626,6 @@ def render_clean_mol(smiles, size=(380, 250)):
 
 def make_fig7_structures():
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
-    reinvx = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_admet_passed_docked.csv"))
 
     cards = [
         ("PIOGLITAZONE_CTRL (Control)", "5Y2O -7.62 | CNN 0.950 | Crystal Ref", "CCc1ccc(CCOc2ccc(CC3SC(=O)NC3=O)cc2)nc1", "#475569"),
@@ -601,22 +637,13 @@ def make_fig7_structures():
             r["SMILES"],
             OI["blue"],
         ))
-    for gid in ["REINVX_096", "REINVX_140"]:
-        r = reinvx.loc[reinvx["gen_id"] == gid].iloc[0]
-        cards.append((
-            f"{gid} (REINVENT4 R2)",
-            f"5Y2O {r['gnina_affinity_kcal']:.2f} | CNN {r['gnina_cnn_pose_score']:.3f} | hERG {r['hERG']:.3f}",
-            r["SMILES"],
-            OI["green"],
-        ))
-
-    fig, axes = plt.subplots(2, 4, figsize=(11.2, 5.2), layout="constrained")
+    fig, axes = plt.subplots(2, 3, figsize=(11.2, 4.6), layout="constrained")
     for ax, (title, sub, smi, col) in zip(axes.flat, cards):
         im = render_clean_mol(smi)
         ax.imshow(im)
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(f"{title}\n{sub}", fontsize=7.6, fontweight="bold", color=col)
+        ax.set_title(f"{title}\n{sub}", fontsize=10.5, fontweight="bold", color=col)
         for sp in ax.spines.values():
             sp.set_edgecolor(col)
             sp.set_linewidth(1.1)
@@ -631,8 +658,6 @@ def make_fig7_structures():
 def make_fig8_admet_profile():
     final_df = pd.read_csv(os.path.join(EXP_DIR, "step5_final_priority_candidates.csv"))
     f5 = final_df.loc[final_df["pass_docking_filter"]].copy()
-    reinv2 = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_full_pipeline_top10.csv"))
-    r_sub = reinv2.loc[reinv2["gen_id"].isin(["REINVX_096", "REINVX_173", "REINVX_140"])].copy()
 
     fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(11.0, 4.2), gridspec_kw={"width_ratios": [1.35, 1.0]}, layout="constrained")
 
@@ -654,9 +679,8 @@ def make_fig8_admet_profile():
     ax0.grid(axis="y", linestyle=":", alpha=0.4)
     despine(ax0)
 
-    # (b) Aqueous Solubility (logS) vs hERG safety margin across Final 5 + Top 3 REINVENT4 leads
+    # (b) Keep this section on the ChEMBL final-five set; generated derivatives are introduced in Section 5.
     ax1.scatter(f5["Solubility_AqSolDB"], f5["hERG"], c=OI["blue"], s=95, marker="*", edgecolors="#111111", linewidths=0.6, zorder=5, label="ChEMBL Final 5")
-    ax1.scatter(r_sub["Solubility_AqSolDB"], r_sub["hERG"], c=OI["green"], s=70, marker="o", edgecolors="#111111", linewidths=0.6, zorder=4, label="REINVENT4 R2 Leads")
     f5_off = {
         "CHEMBL5314241": (-65, 8),
         "CHEMBL1077087": (6, 6),
@@ -668,15 +692,6 @@ def make_fig8_admet_profile():
         dx, dy = f5_off.get(r["chembl_id"], (5, 5))
         ax1.annotate(r["chembl_id"], (r["Solubility_AqSolDB"], r["hERG"]), xytext=(dx, dy), textcoords="offset points",
                      fontsize=7.3, fontweight="bold", color=OI["blue"])
-    r_off = {
-        "REINVX_096": (-66, 8),
-        "REINVX_173": (-66, -13),
-        "REINVX_140": (-52, -14),
-    }
-    for _, r in r_sub.iterrows():
-        dx, dy = r_off.get(r["gen_id"], (5, -10))
-        ax1.annotate(r["gen_id"], (r["Solubility_AqSolDB"], r["hERG"]), xytext=(dx, dy), textcoords="offset points",
-                     fontsize=7.3, fontweight="bold", color="#00695C")
     ax1.axhline(0.20, color=OI["vermilion"], linestyle="--", linewidth=1.0, label="hERG Cutoff (<= 0.20)")
     ax1.axvline(-4.0, color="#64748B", linestyle=":", linewidth=1.0, label="Solubility Cutoff (>= -4.0)")
     ax1.set_xlim(-4.2, -1.2)
@@ -711,12 +726,20 @@ def make_fig9_reinvent_tradeoff():
     bars = ax0.bar(x0, f_sub["failed_count_out_of_10"], color=[OI["vermilion"] if v > 0 else OI["skyblue"] for v in f_sub["failed_count_out_of_10"]],
                    edgecolor="#222222", linewidth=0.5, width=0.58)
     for b, v in zip(bars, f_sub["failed_count_out_of_10"]):
-        ax0.text(b.get_x() + b.get_width() / 2, v + 0.25, f"{v}/10", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+        ax0.text(b.get_x() + b.get_width() / 2, v + 0.25, f"{v}/10", ha="center", va="bottom", fontsize=8.8, fontweight="bold")
     ax0.set_xticks(x0)
-    ax0.set_xticklabels(short_ep, fontsize=7.6, fontweight="bold")
+    ax0.set_xticklabels(short_ep, fontsize=9.0, fontweight="bold")
     ax0.set_ylim(0, 11.8)
+    reinv2_all = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_expanded_all.csv"))
+    n_r1_ok = int(reinv1["pass_admet_filter"].sum()) if "pass_admet_filter" in reinv1.columns else 0
+    n_r2_ok = int(reinv2_all["pass_admet_filter"].sum())
+    n_r2_tot = len(reinv2_all)
     ax0.set_ylabel("Failed Molecules in Round 1 Top 10", fontweight="bold")
-    ax0.set_title("(a) Round 1 Failure Breakdown (0/10 Pass)\nvs. Round 2 Full Screen (60/184 = 32.6% Pass)", fontweight="bold", fontsize=9.2)
+    ax0.set_title(
+        f"(a) Round 1 Failure Breakdown ({n_r1_ok}/{len(reinv1)} Pass)\nvs. Round 2 Full Screen ({n_r2_ok}/{n_r2_tot} = {100.0 * n_r2_ok / n_r2_tot:.1f}% Pass)",
+        fontweight="bold",
+        fontsize=9.2,
+    )
     ax0.grid(axis="y", linestyle="--", alpha=0.35)
     despine(ax0)
 
@@ -737,7 +760,7 @@ def make_fig9_reinvent_tradeoff():
         if gid in lbl_offsets:
             dx, dy = lbl_offsets[gid]
             ax1.annotate(gid, (-r["gnina_affinity_kcal"], r["hERG"]), xytext=(dx, dy), textcoords="offset points",
-                         fontsize=7.6, fontweight="bold", color="#00695C",
+                         fontsize=9.0, fontweight="bold", color="#00695C",
                          bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.82),
                          arrowprops=dict(arrowstyle="-", color="#00695C", lw=0.7))
 
@@ -764,11 +787,25 @@ def make_fig10_parent_derivative():
     fig = plt.figure(figsize=(11.0, 4.3), layout="constrained")
     gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1.35])
 
+    p358, d096 = f5.loc["CHEMBL358058"], r2.loc["REINVX_096"]
+    p184, d140 = f5.loc["CHEMBL184599"], r2.loc["REINVX_140"]
     pairs = [
-        ("CHEMBL358058 (Parent)", f5.loc["CHEMBL358058", "SMILES"], "Aff -7.77 | CNN 0.867 | CNNaff 6.394",
-         "REINVX_096 (Allyl Derivative)", r2.loc["REINVX_096", "SMILES"], "Aff -7.66 | CNN 0.910 (+0.042) | CNNaff 6.756"),
-        ("CHEMBL184599 (Parent)", f5.loc["CHEMBL184599", "SMILES"], "Aff -6.69 | CNN 0.716 | CNNaff 6.235",
-         "REINVX_140 (Methoxy Derivative)", r2.loc["REINVX_140", "SMILES"], "Aff -7.30 (-0.61) | CNN 0.825 | CNNaff 6.845"),
+        (
+            "CHEMBL358058 (Parent)",
+            p358["SMILES"],
+            f"Aff {p358['gnina_affinity_kcal']:.2f} | CNN {p358['gnina_cnn_pose_score']:.3f} | CNNaff {p358['gnina_cnn_affinity']:.3f}",
+            "REINVX_096 (Allyl Derivative)",
+            d096["SMILES"],
+            f"Aff {d096['gnina_affinity_kcal']:.2f} | CNN {d096['gnina_cnn_pose_score']:.3f} ({d096['gnina_cnn_pose_score'] - p358['gnina_cnn_pose_score']:+.3f}) | CNNaff {d096['gnina_cnn_affinity']:.3f}",
+        ),
+        (
+            "CHEMBL184599 (Parent)",
+            p184["SMILES"],
+            f"Aff {p184['gnina_affinity_kcal']:.2f} | CNN {p184['gnina_cnn_pose_score']:.3f} | CNNaff {p184['gnina_cnn_affinity']:.3f}",
+            "REINVX_140 (Methoxy Derivative)",
+            d140["SMILES"],
+            f"Aff {d140['gnina_affinity_kcal']:.2f} ({d140['gnina_affinity_kcal'] - p184['gnina_affinity_kcal']:+.2f}) | CNN {d140['gnina_cnn_pose_score']:.3f} | CNNaff {d140['gnina_cnn_affinity']:.3f}",
+        ),
     ]
 
     for row_i, (p_title, p_smi, p_sub, d_title, d_smi, d_sub) in enumerate(pairs):
@@ -815,7 +852,7 @@ def make_fig10_parent_derivative():
 
     ax_b.axhline(0, color="#1E293B", linewidth=0.9)
     ax_b.set_xticks(x)
-    ax_b.set_xticklabels(metrics_lbl, fontsize=7.6, fontweight="bold")
+    ax_b.set_xticklabels(metrics_lbl, fontsize=9.0, fontweight="bold")
     ax_b.set_ylim(-0.65, 1.35)
     ax_b.set_ylabel("Metric Change (Derivative - Parent; >0 Improved)", fontweight="bold", fontsize=8.1)
     ax_b.set_title("(b) Full-Pipeline Metric Shift (Derivative vs. Parent)", fontweight="bold", fontsize=9.4)
@@ -841,7 +878,7 @@ def main():
     make_fig2_scaffold_diversity()
     print("Generating Fig 3 (Multi-Model Consensus Scatter + Rank Heatmap)...")
     make_fig3_consensus()
-    print("Generating Fig 4 (py3Dmol 3D Pocket Poses 4-Panel)...")
+    print("Generating Fig 4 (py3Dmol 3D Pocket Poses 1x4)...")
     make_fig4_3d_poses()
     print("Generating Fig 5 (5Y2O vs 2XKW Cross-Docking & 3D CNN Scores)...")
     make_fig5_docking_metrics()

@@ -41,6 +41,40 @@
     "NSCLC - EGFR / 1M17 (W13 class example)",
     "Alzheimer's disease - BACE-1 (W11-2/W12 class example)"
   ],
+  "candidate_comparison": {
+    "source_document": "docs/deep-learning_step1_target_selection.md#3-open-targets-based-candidate-target-search-and-comparison",
+    "selection_basis": [
+      "High Open Targets association with Type 2 Diabetes Mellitus",
+      "Suitability for small-molecule targeting",
+      "Availability of a ligand-bound 3D structure for docking"
+    ],
+    "higher_ranked_targets_excluded": [
+      {
+        "symbol": "KCNJ11",
+        "open_targets_score": 0.877,
+        "reason": "Large membrane ion-channel complex; less suitable for the project's small-molecule GNINA docking workflow"
+      },
+      {
+        "symbol": "ABCC8",
+        "open_targets_score": 0.876,
+        "reason": "Large membrane ion-channel complex; less suitable for the project's small-molecule GNINA docking workflow"
+      }
+    ],
+    "comparison_set": [
+      {
+        "symbol": "GCK",
+        "open_targets_rank": 3,
+        "open_targets_score": 0.868
+      },
+      {
+        "symbol": "PPARG",
+        "open_targets_rank": 4,
+        "open_targets_score": 0.861
+      }
+    ],
+    "comparison_set_rationale": "GCK and PPARG were the two highest-ranked candidates meeting the small-molecule suitability and ligand-bound 3D-structure criteria after KCNJ11 and ABCC8 were excluded.",
+    "decision_stage_note": "This records why GCK and PPARG were compared; it is distinct from the subsequent rationale for selecting PPARG over GCK."
+  },
   "compared_alternative": {
     "symbol": "GCK",
     "ensembl_id": "ENSG00000106633",

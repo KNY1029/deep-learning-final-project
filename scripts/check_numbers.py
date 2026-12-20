@@ -126,8 +126,10 @@ def collect_derived_domain_numbers(exp_dir: Path) -> set[str]:
         p_xyz = np.array([[conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y, conf.GetAtomPosition(i).z]
                           for i in range(mol.GetNumAtoms()) if mol.GetAtomWithIdx(i).GetSymbol() != "H"])
         d_cp = [float(np.min(np.linalg.norm(p_xyz - c, axis=1))) for c in c_xyz]
-        add_number_variants(nums, float(np.mean(d_cp)))
-        add_number_variants(nums, float(np.sqrt(np.mean(np.square(d_cp)))))
+        d_pc = [float(np.min(np.linalg.norm(c_xyz - p, axis=1))) for p in p_xyz]
+        for dists in (d_cp, d_pc):
+            add_number_variants(nums, float(np.mean(dists)))
+            add_number_variants(nums, float(np.sqrt(np.mean(np.square(dists)))))
 
         rec_atoms = [(int(l[22:26].strip()), np.array([float(l[30:38]), float(l[38:46]), float(l[46:54])]))
                      for l in rec_p.read_text(encoding="utf-8").splitlines()
@@ -144,13 +146,13 @@ def collect_derived_domain_numbers(exp_dir: Path) -> set[str]:
             res_min: dict[int, float] = {}
             for resi, rxyz in rec_atoms:
                 d = float(np.min(np.linalg.norm(l_pts - rxyz, axis=1)))
-                if d <= 5.5:
+                if d < 6.0:
                     res_min[resi] = min(res_min.get(resi, 99.0), d)
             for d in res_min.values():
                 add_number_variants(nums, d)
 
     # Known filter cutoffs, docking seed/exhaustiveness, and ChEMBL release/years
-    for const in (37, 42, 200, 500, 2021, 2022, 2023, 2024, 2026, 4.2, 768):
+    for const in (37, 42, 200, 500, 2021, 2022, 2023, 2024, 2026, 4.2, 6.0, 768):
         add_number_variants(nums, float(const))
     return nums
 

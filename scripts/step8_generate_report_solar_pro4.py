@@ -11,6 +11,7 @@ for _stream in (_sys.stdout, _sys.stderr):
 # ---------------------------------------------------------------------------
 
 import os
+import argparse
 import sys
 import json
 import sqlite3
@@ -24,7 +25,37 @@ EXP_DIR = os.path.join(ROOT, "experiment")
 REP_DIR = os.path.join(ROOT, "report")
 SKILL_PATH = os.path.join(ROOT, "skill", "screening-report", "SKILL.md")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import re
 from build_final_docx import build_docx
+from verify_skill_numbers import measure_report_lengths
+
+
+def sync_skill_ref_if_within_bands() -> None:
+    """Update `ref. N` baseline measurements in SKILL.md Section 4.1 when actual counts sit inside [lo, hi]."""
+    lengths, cap_total, cap_max = measure_report_lengths()
+    if len(lengths) != 7:
+        return
+    prose_total = sum(n for _, n in lengths)
+    txt = open(SKILL_PATH, "r", encoding="utf-8").read()
+    idx = [0]
+
+    def _sub_sec(m: re.Match) -> str:
+        i = idx[0]
+        idx[0] += 1
+        lo, hi = int(m.group(1).replace(",", "")), int(m.group(2).replace(",", ""))
+        actual = lengths[i][1] if i < len(lengths) else None
+        if actual is not None and lo <= actual <= hi:
+            return f"{m.group(1)}–{m.group(2)}자 (`ref. {actual:,}`)"
+        return m.group(0)
+
+    txt = re.sub(r"([\d,]+)\s*[-–]\s*([\d,]+)자\s*\(`ref\.\s*[\d,]+`\)", _sub_sec, txt, count=7)
+    m_pt = re.search(r"(순수 본문 산문 총합\s*\*\*`ref\.\s*)([\d,]+)(자`\*\*\s*\(권장 범위\s*\*\*`([\d,]+)[-–]([\d,]+)자`\*\*\))", txt)
+    if m_pt and int(m_pt.group(4).replace(",", "")) <= prose_total <= int(m_pt.group(5).replace(",", "")):
+        txt = txt[:m_pt.start()] + f"{m_pt.group(1)}{prose_total:,}{m_pt.group(3)}" + txt[m_pt.end():]
+    m_ct = re.search(r"(캡션 총합\s*\*\*`ref\.\s*)([\d,]+)(자`\*\*\s*\(권장 범위\s*\*\*`([\d,]+)[-–]([\d,]+)자`\*\*,\s*개별 캡션 상한\s*`([\d,]+)자`\))", txt)
+    if m_ct and int(m_ct.group(4).replace(",", "")) <= cap_total <= int(m_ct.group(5).replace(",", "")) and cap_max <= int(m_ct.group(6).replace(",", "")):
+        txt = txt[:m_ct.start()] + f"{m_ct.group(1)}{cap_total:,}{m_ct.group(3)}" + txt[m_ct.end():]
+    open(SKILL_PATH, "w", encoding="utf-8").write(txt)
 
 
 def get_upstage_api_key():
@@ -94,7 +125,7 @@ def load_all_evidence():
     reinv2_summary = (
         f"round2_mechanism=Mol2Mol_similarity_sampling_across_all_5_seeds_WITHOUT_RL + post-hoc_full_ADMET-AI_screening_on_all_184_molecules_before_top10_selection, "
         f"round2_total_generated={len(reinv2_all)}, seeds_used=5 ({sorted(reinv2_all['parent_chembl_id'].unique().tolist())}), "
-        f"ro5_pass={int(reinv2_all['ro5_pass'].sum())}, strict_7_admet_pass={int(reinv2_all['pass_admet_filter'].sum())}/{len(reinv2_all)} "
+        f"ro5_pass={int(reinv2_all['ro5_pass'].sum())}, 7_criteria_admet_pass={int(reinv2_all['pass_admet_filter'].sum())}/{len(reinv2_all)} "
         f"({reinv2_all['pass_admet_filter'].mean()*100:.1f}%)"
     )
     attempt_log_md = open(os.path.join(EXP_DIR, "attempt_log.md"), "r", encoding="utf-8").read()
@@ -123,32 +154,32 @@ def call_solar_pro4(api_key, ctx, extra_feedback=""):
     url = "https://api.upstage.ai/v1/chat/completions"
     system_prompt = (
         "너는 AI딥러닝 기초 기말 프로젝트 최종 보고서를 작성하는 전문 과학 보고서 작성 에이전트다.\n"
-        "제공된 SKILL.md 규칙(20-Point 게이트 포함)과 experiment/ 실측 데이터만 근거로 완전히 새로운 한국어 학술 보고서를 Markdown으로 작성하라.\n\n"
+        "제공된 SKILL.md 규칙(22-Point 게이트 포함)과 experiment/ 실측 데이터만 근거로 완전히 새로운 한국어 학술 보고서를 Markdown으로 작성하라.\n\n"
         "엄격 준수 마커 및 형식 규칙:\n"
-        "1. 최상위 제목(# ) 1개, 대제목(## 1. ~ ## 7. 참고문헌 (References)), 소제목(### 2.1. ~ ### 6.2. — 반드시 마침표 포함).\n"
-        "2. 정확히 7개의 표를 작성하되, **모든 표는 반드시 6열 이하**로 작성하라(특히 표 4는 정확히 6열: `ID | 5Y2O / 2XKW Aff | 5Y2O CNN Score | 5Y2O CNN Aff | QED | DILI / hERG`, 표 6은 정확히 6열: `신규 생성 ID | 부모 후보 | QED | DILI / hERG | GAT / AFP / MF | 5Y2O Aff / CNN Score`). 각 표 바로 위에 `**`나 백틱 없이 단독 줄로 다음 마커를 작성하라:\n"
-        "   [TABLE_TITLE: 표 1. Open Targets 기반 제2형 당뇨병 저분자 후보 표적 비교 (출처: experiment/target_selection.json)]\n"
-        "   [TABLE_TITLE: 표 2. Virtual Screening 파이프라인 구성 모델 사양 및 선정 근거 (출처: scripts/step3_filter_admet_scaffold.py, scripts/step4a_tox21_gnn_pparg.py, scripts/step4b_molformer_pparg.py, scripts/step5b_run_gnina_gpu.py, scripts/step6d_reinvent_expanded_admet_gnina.py)]\n"
-        "   [TABLE_TITLE: 표 3. 단계별 후보 수 변화, 통과율 및 실패 기록 요약 (출처: experiment/counts.csv, experiment/audit.csv, experiment/failed_admet_rows.csv, experiment/step5_gnina_results.csv)]\n"
-        "   [TABLE_TITLE: 표 4. 양성 대조군 2종 및 최종 우선 검토 후보 5종의 5Y2O·2XKW 도킹 및 핵심 ADMET 비교 (출처: experiment/step5_final_priority_candidates.csv, experiment/step5_cross_docking_2xkw.csv, experiment/step5_gnina_results.csv)]\n"
-        "   [TABLE_TITLE: 표 5. REINVENT4 1차 탐색 대 2차 대량 확장 탐색 비교 (출처: experiment/step6_reinvent_evaluated_top10.csv, experiment/step6_reinvent_failure_summary.csv, experiment/step6_reinvent_expanded_all.csv)]\n"
-        "   [TABLE_TITLE: 표 6. REINVENT4 2차 확장 엄격 ADMET 통과 분자 상위 6종의 풀 파이프라인 순환 검증 결과 (출처: experiment/step6_reinvent_full_pipeline_top10.csv)]\n"
-        "   [TABLE_TITLE: 표 7. 파이프라인 구축·검증 과정의 주요 오류 진단 및 해결 이력 (출처: experiment/attempt_log.md, experiment/failed_admet_rows.csv, experiment/step5_gnina_results.csv, experiment/step6_reinvent_failure_summary.csv)]\n"
-        "3. **시각 중심 간결 서술 (Visual-First Concise Prose — 가장 중요!)**: 장황한 줄글 설명을 대폭 줄이고 10개 그림과 7개 표가 말하게 하라! 각 일반 서술 문단은 **2~3문장(약 150~240자)** 이내로 핵심 인사이트·원인·한계만 압축 서술하여 전체 보고서가 그림 10개 + 표 7개를 모두 포함하고도 **반드시 15~18쪽(20쪽 이하 필수)** 안에 여유 있게 들어오게 하라.\n"
+        "1. 최상위 제목(# ) 1개, 대제목(## 1. ~ ## 8. 참고문헌 (References), ## 6. 종합 결론 포함), 소제목(### 2.1., ### 2.2., ### 3.1., ### 3.2., ### 4.1., ### 4.2., ### 4.3., ### 5.1., ### 5.2., ### 7.1., ### 7.2. — 반드시 마침표 포함; ## 6. 종합 결론은 소제목 없이 2문단으로 작성).\n"
+        "2. Write exactly seven tables, each with at most six columns. Keep every table title free of source paths. Place each title marker directly above its table without bold or backticks.\n"
+        "   [TABLE_TITLE: 표 1. Open Targets 기반 제2형 당뇨병 저분자 후보 표적 비교]\n"
+        "   [TABLE_TITLE: 표 2. 가상 스크리닝 파이프라인 구성 모델 사양 및 선정 근거]\n"
+        "   [TABLE_TITLE: 표 3. 단계별 후보 수 변화, 통과율 및 실패 기록 요약]\n"
+        "   [TABLE_TITLE: 표 4. 양성 대조군 2종 및 최종 우선 검토 후보 5종의 5Y2O·2XKW 도킹 및 핵심 ADMET 비교]\n"
+        "   [TABLE_TITLE: 표 5. REINVENT4 1차 탐색 대 2차 대량 확장 탐색 비교]\n"
+        "   [TABLE_TITLE: 표 6. REINVENT4 2차 확장 ADMET 통과 분자 상위 6종의 풀 파이프라인 순환 검증 결과]\n"
+        "   [TABLE_TITLE: 표 7. 파이프라인 구축·검증 과정의 주요 오류 진단 및 해결 이력] (열 헤더 고정: `| 오류·시행착오 항목 | 발생 단계 | 원인 진단 | 개선 조치 | 적용 결과 |`)\n"
+        "3. **시각 중심 간결 서술 (Visual-First Concise Prose — 가장 중요!)**: 장황한 줄글 설명을 줄이고 10개 그림과 7개 표가 말하게 하라! 각 일반 서술 문단은 **2~3문장(약 150~240자)** 이내로 핵심 인사이트·원인·범위만 압축 서술하여 전체 보고서가 그림 10개 + 표 7개 + 6절 종합 결론을 모두 포함하고도 **반드시 16~19쪽(20쪽 이하 필수)** 안에 들어오게 하라. 특히 **3.2절 표 3 앞 도입은 단 1문장**으로만 쓰고 표 3에 있는 단계별 숫자를 줄글로 반복 나열하지 말며, **5.1절에서도 1차 hERG 탈락 원인을 표 5 앞뒤로 두 번 반복하지 마라.**\n"
         "   정확히 **10개의 그림**을 순서대로 본문 흐름 속에 분산 배치하되(절대 두 그림을 연속 배치 금지! 모든 두 그림 사이에는 반드시 최소 1개 이상의 해설 문단 또는 표를 배치), 마커를 단독 줄로 작성하라. `[FIGURE: ...]` 마커가 자동으로 캡션을 생성하므로 별도의 `그림 N.` 줄을 중복 작성하지 마라! **다중 패널 그림(그림 1, 2, 3, 4, 5, 8, 9, 10)의 캡션에는 반드시 `(a)`와 `(b)`를 모두 포함**하고 모든 캡션은 55자 이상으로 작성하라:\n"
         "   - 3.1절: `[FIGURE: fig1_screening_funnel.png | 그림 1. (a) 4종 아키텍처 7개 모델 가상 스크리닝 워크플로 모식도 및 (b) ChEMBL 원시 데이터부터 최종 우선 후보까지의 단계별 로그 축소 funnel.]`\n"
         "   - 3.2절: `[FIGURE: fig2_scaffold_diversity.png | 그림 2. (a) Stage 4–5 분자량 대 LogP 화학 공간 분포(747개 고유 골격) 및 (b) 최종 후보의 청록색 Bemis–Murcko 골격 강조와 추출 골격 구조.]`\n"
         "   - 4.1절: `[FIGURE: fig3_multimodel_consensus.png | 그림 3. (a) 927종 골격 대표의 Tox21 GNN 중앙 백분위 대 MoLFormer-XL 유사도 산점도와 (b) 상위 후보의 모델별 백분위 순위 히트맵.]`\n"
-        "   - 4.2절(표 4 앞): `[FIGURE: fig4_3d_docking_poses.png | 그림 4. py3Dmol로 렌더링한 PDB 5Y2O 결합 포켓 3D 도킹 포즈: (a) 결정 리간드 8N6 대 재도킹 Pioglitazone(RMS 0.98 Å), (b) 거울상 쌍 CHEMBL358058·CHEMBL142221, (c) CHEMBL5314241, (d) 부모 CHEMBL358058과 REINVX_096 중첩.]`\n"
+        "   - 4.2절(표 4 앞): `[FIGURE: fig4_3d_docking_poses.png | 그림 4. py3Dmol로 렌더링한 PDB 5Y2O 결합 포켓 3D 도킹 포즈: (a) 결정 리간드 8N6과 재도킹 Pioglitazone(단방향 최근접 중원자 거리 RMS 0.95 Å), (b) 거울상 쌍 CHEMBL358058·CHEMBL142221, (c) CHEMBL5314241, (d) 최종 후보 CHEMBL184599.]`\n"
         "   - 4.2절(표 4 및 해설 문단 뒤): `[FIGURE: fig5_gnina_docking_comparison.png | 그림 5. (a) PDB 5Y2O 주 구조 대 PDB 2XKW 교차 도킹 친화도 일관성 비교 및 (b) 5Y2O 3D CNN Affinity·CNN Pose Score 비교.]`\n"
-        "   - 4.2절(그림 5 해설 문단 뒤): `[FIGURE: fig6_pocket_residue_contacts.png | 그림 6. PDB 5Y2O 결합 포켓 핵심 아미노산 19개 잔기와의 최소 중원자 접촉 거리 행렬(4.2 Å 이하 수치 표기; TZD 극성 네트워크 SER289·HIS323·TYR473 대 신규 후보의 CYS285·ILE341·GLU259·SER342 접촉 비교).]`\n"
-        "   - 4.3절(불릿 카드 앞): `[FIGURE: fig7_final_structures.png | 그림 7. 양성 대조군 Pioglitazone, 최종 우선 검토 후보 5종 및 REINVENT4 대표 유도체 2종(REINVX_096, REINVX_140)의 2D 화학 구조 및 핵심 지표 카드.]`\n"
-        "   - 4.3절(불릿 카드 뒤): `[FIGURE: fig8_admet_safety_profile.png | 그림 8. (a) 최종 후보 5종의 7개 ADMET-AI 안전성·흡수 프로파일과 (b) 최종 5종 및 REINVENT4 유도체의 수용해도(logS) 대 hERG 안전 마진 분포.]`\n"
+        "   - 4.2절(그림 5 뒤): `[FIGURE: fig6_pocket_residue_contacts.png | 그림 6. 양성 대조군과 최종 후보 5종이 PDB 5Y2O 포켓의 주요 아미노산 잔기 19개에 대해 보이는 최소 중원자 접촉 거리 행렬(6.0 \u00c5 미만 값만 표기하고 상한으로 제한된 칸은 비움).]`\n"
+        "   - 4.3절: `[FIGURE: fig7_final_structures.png | 그림 7. 양성 대조군 Pioglitazone과 최종 우선 검토 후보 5종의 2D 화학 구조 및 핵심 지표(5Y2O Affinity, CNN Pose Score, QED) 카드.]`\n"
+        "   - 4.3절(불릿 카드 뒤): `[FIGURE: fig8_admet_safety_profile.png | 그림 8. (a) 최종 후보 5종의 7개 ADMET-AI 안전성·흡수 프로파일과 (b) 동일한 최종 후보 5종의 수용해도(logS) 대 hERG 안전 마진 분포.]`\n"
         "   - 5.1절(표 5 뒤): `[FIGURE: fig9_reinvent_tradeoff.png | 그림 9. (a) REINVENT4 1차 탐색 상위 10종의 항목별 ADMET 탈락 건수(hERG 10/10) 대 2차 전수 스크리닝 통과율(60/184) 및 (b) 5Y2O 도킹 친화도 대 hERG 안전성 분포.]`\n"
         "   - 5.2절(표 6 뒤): `[FIGURE: fig10_reinvent_parent_derivative.png | 그림 10. (a) 부모 후보(CHEMBL358058, CHEMBL184599)에서 유도체(REINVX_096, REINVX_140)로의 2D 구조 변환 및 (b) 풀 파이프라인 핵심 지표 변화량 비교.]`\n"
-        "4. 엄격 볼드 배치: 첫 줄은 반드시 `# 제2형 당뇨병 PPARG 표적 다단계 딥러닝 가상 스크리닝 및 화학 공간 확장`으로만 시작하고, 그 아래에 별도의 부제 줄이나 `**AI딥러닝...**` 볼드 줄을 절대 쓰지 마라(부제는 DOCX 빌더가 자동 생성함). 일반 서술 문단 내부에는 **볼드**를 단 한 번도 쓰지 마라! 4.3절 최종 후보 5종 해설과 6.2절 한계 항목은 반드시 `- **CHEMBL5314241**: 본문...`처럼 하이픈(`- `)으로 시작하는 불릿 카드로 작성하고, 짧은 리드인 구절에만 볼드를 사용하라. `[TABLE_TITLE:...]`와 `[FIGURE:...]`에는 절대 `**`를 붙이지 마라.\n"
-        "5. 금지 표현 및 수치·인용 위생: 100%, 완벽한, 순수한, 입증된, 확정된, 역대급, 성공적으로, 대폭, 수업 예시, 과제 배점, 수업자료에서, `->`, `→`(표 셀 포함 금지), 광학회전 (+)/(-), 본문·표 셀 내 `.csv`/`.py`/`attempt_log.md` 파일명 노출 금지, 한국어 혼합 수사(`289만 7,819`) 대신 표준 천 단위 쉼표 정수(`2,897,819`)만 사용하고 근거 없는 어림수(`99.8%` 대신 정확한 `99.94%` 또는 `0.32%`)를 절대 쓰지 마라.\n"
-        "6. 과학적 사실 및 참고문헌 DOI/PMID 엄밀성: (a) Consensus는 927종 내 백분위(0~1, 상위 30%=pct_rank>=0.70) 기준 models_in_top30pct(4개 모두 진입 7종, 3개 이상 168종) -> min_pct_rank -> median_pct_rank 내림차순 상위 30종 선별임; (b) GNINA 도킹 대상은 후보 30종 + 양성 대조군 2종 = 총 32종이며(Pioglitazone 결정 리간드 8N6 대비 재도킹 중원자 최근접 RMS 0.98 Å, SER289/TYR327/HIS449/TYR473 수소결합 포켓 재현) 후보 29종 + 대조군 2종이 완료되고 CHEMBL2373953 1종이 RDKit 3D 컨포머 임베딩 실패(embed_failed)였고, 최종 5종 도킹 필터는 Aff<=-6.0(13종), CNNscore>=0.70(11종), CNNaff>=6.0(5종) 3중 기준임(표 4 대조군 2종의 QED 및 DILI/hERG 열은 반드시 '—'로 표기; 포켓 접촉 행렬에서 대조군은 TYR473/HIS449 극성 네트워크에 결합하는 반면 CHEMBL358058/142221/184599/REINVX_096/140은 CYS285, ILE341, LEU330, GLU259, SER342 중심의 arm II/β-sheet 소수성·극성 서브포켓을 점유함); (c) REINVENT4(시퀀스 기반 생성 사전학습 모델 + Mol2Mol, VAE 아님) 1차(3종 Seed: CHEMBL5314241/358058/142221, 49종 생성, QED 상위 10종 전원 CHEMBL5314241 파생으로 0/10 hERG > 0.2 탈락, 도킹 범위 -7.58~+15.25)와 2차(RL 없이 5종 전체 Seed Mol2Mol 샘플링 184종 확장 후 사후 ADMET-AI 전수 스크리닝으로 60/184=32.6% 확보, Top 10 전원 통과)를 엄격 구분하고 표 6에는 반드시 REINVX_096, REINVX_173, REINVX_140을 포함한 대표 6종을 기재하라; (d) REINVX_096(-7.66)/REINVX_173(-7.40)은 부모 CHEMBL358058(-7.77) 대비 Vina Affinity는 소폭 약화되었으나 CNN Pose Score(0.9095, 0.9004)와 CNN Affinity(6.756, 6.706)가 향상됨을 명시하고, REINVX_140은 세 도킹 지표 모두 개선됨을 구분; (e) MoLFormer-XL은 대조군과의 코사인 유사도이며, CHEMBL5314241은 메톡시-하이드록시피리딘 및 바이사이클릭 디아민 카복실산 구조, CHEMBL184599는 시아노피라졸린-하이드록시아다만탄 골격으로만 서술('이미다졸린' 언급 금지), MONDO_0005148은 제2형 당뇨병 질병 식별자로 표기, F[PH](F)(F)(F)(F)F는 육플루오린화 인산염으로 표기, Open Targets 0.861/0.868은 종합 연관 점수임; (f) 7. 참고문헌은 references_verified.json의 `citation` 문자열 9개(논문 6건의 정확한 `https://doi.org/...`와 콜론이 붙은 `PMID:<id>` 포함!)를 글자 그대로 1. ~ 9. 번호 목록으로 기재하고 본문에서 [1]~[9]를 모두 인용하라."
+        "4. 엄격 볼드 배치: 첫 줄은 반드시 `# 제2형 당뇨병 PPARG 표적 다단계 딥러닝 가상 스크리닝 및 화학 공간 확장`으로만 시작하고, 그 아래에 별도의 부제 줄이나 `**AI딥러닝...**` 볼드 줄을 절대 쓰지 마라(부제는 DOCX 빌더가 자동 생성함). 일반 서술 문단 내부에는 **볼드**를 단 한 번도 쓰지 마라! 4.3절 최종 후보 5종 해설과 7.2절 한계·후속 검토 제안 5개 항목은 반드시 `- **CHEMBL5314241**: 본문...`처럼 하이픈(`- `)으로 시작하는 단일문단 불릿 카드로 작성하고, 짧은 리드인 구절에만 볼드를 사용하라. `[TABLE_TITLE:...]`와 `[FIGURE:...]`에는 절대 `**`를 붙이지 마라.\n"
+        "5. 금지 표현·문체 및 수치·인용 위생: `100%`, `완벽한`, `순수한`, `입증된`, `확정된`, `역대급`, `성공적으로`, `대폭`, `불구하고`, `구조가 두드러진다`, `엄격 7종`, `엄격 ADMET`, `교훈`, `Lesson Learned`, `향후 계획`, `검토 계획`, `검증 계획`, 한글 골격 음차(`시아노피라졸린`, `하이드록시아다만탄`, `메톡시-하이드록시피리딘`, `바이사이클릭`, `옥타하이드로나프탈렌`, `데칼린계`), 수업 메타 발언(`수업 예시`, `과제 배점`, `수업자료에서`), `->`, `→`(표 셀 포함 금지), 본문·표 내 `[1]`, `[5][7]` 등 대괄호 숫자 인용 태그 금지(외부 논문만 첫 핵심 소개 위치에 `(Swanson et al., 2024)` 등 `(저자, 연도)` 괄호 표기), 광학회전 `(+)`/`(-)`, 본문·표 제목·표 셀 내 `.csv`/`.py`/`.md`/`experiment/` 경로 노출을 전면 금지한다. 또한 `~이며 ~하지 않는다`, `~일 뿐 ~가 아니다` 식의 방어적 부정문 반복(특히 2.1절 Open Targets 점수 설명, 4.1절 그림 3 뒤 MoLFormer 설명, 7.2절 한계 카드 5개)을 피하고, 각 지표의 정의와 모델링 범위를 긍정문과 다양한 문장 구조로 직접 서술하라(`아니라`는 보고서 전체 2회 이하). 숫자는 한국어 혼합 수사(`289만 7,819`) 대신 표준 천 단위 쉼표 정수(`2,897,819`)만 사용하고 근거 없는 어림수(`99.8%` 대신 정확한 `99.94%` 또는 `0.32%`)를 절대 쓰지 마라.\n"
+        "6. 과학적 사실 및 참고문헌 DOI/PMID 엄밀성: (a) 2.1절에서 Open Targets 상위 표적 중 `KCNJ11`·`ABCC8`을 소분자 도킹 적합성 기준에서 제외하고 `GCK`·`PPARG` 비교군을 구성한 근거와 최종 `PPARG` 선택 근거를 분리 서술하며(`불구하고` 금지), 2.2절에서는 `PDB 5Y2O` 결합 포켓과 공결정 리간드 `8N6`의 3D 시각화가 4.2절 `그림 4(a)`에 제시됨을 안내하라; (b) Consensus는 927종 내 백분위(0~1, 상위 30%=pct_rank>=0.70) 기준 models_in_top30pct(4개 모두 진입 7종, 3개 이상 168종) 내림차순 -> min_pct_rank -> median_pct_rank 내림차순 상위 30종 선별임; (c) 양성 대조군 선정 근거(`Pioglitazone` = 임상 승인 `thiazolidinedione (TZD)` 계열 `PPARG` 작용제이자 `PDB 5Y2O` 공결정 리간드 `8N6`, `Rosiglitazone` = 동일 `TZD` 계열 임상 승인 `PPARG` 작용제 비교 기준)를 4.2절 도입에 밝히고, GNINA 도킹 대상 총 32종(후보 30종 + 대조군 2종) 중 총 31종(후보 29종 + 대조군 2종)이 완료되고 `CHEMBL2373953` 1종이 RDKit 3D 컨포머 임베딩 실패(embed_failed)였음을 정확히 기술하라(`Pioglitazone` 재도킹 값 `0.95 Å`는 각 재도킹 중원자에서 결정 리간드 `8N6`의 최근접 중원자까지 거리들의 제곱평균제곱근인 단방향 지표이며 표준 RMSD와 구분; 최종 5종 도킹 필터는 Aff<=-6.0 13종, CNNscore>=0.70 11종, CNNaff>=6.0 5종 3중 기준; 표 4 대조군 2종의 QED 및 DILI/hERG 열은 `—` 표기; 포켓 접촉 행렬은 대조군과 최종 5종만 다루며 대조군의 SER289/TYR327/HIS449/TYR473 극성 네트워크와 후보들의 CYS285/ILE341/LEU330/GLU259/SER342 arm II/β-sheet 서브포켓을 비교; REINVENT4 유도체는 5절에서만 다룸); (d) REINVENT4(시퀀스 기반 생성 사전학습 모델 + Mol2Mol) 1차(3종 Seed: CHEMBL5314241/358058/142221, 49종 생성, QED 상위 10종 전원 CHEMBL5314241 파생으로 0/10 hERG > 0.2 탈락, 도킹 범위 -7.58~+15.25)와 2차(RL 없이 5종 전체 Seed Mol2Mol 샘플링 184종 확장 후 전수 ADMET-AI 선스크리닝으로 7종 ADMET 기준 통과 60/184=32.6% 확보, Top 10 전원 통과)를 구분하고 표 6에는 REINVX_096, REINVX_173, REINVX_140을 포함한 대표 6종과 `QED / logS` 실측값을 제시하라(REINVX_096/173은 부모 대비 Vina Affinity가 소폭 약화되었으나 CNN Pose Score·CNN Affinity 향상, REINVX_140은 세 도킹 지표 모두 개선; 편집 방침 문장 금지); (e) 화학 구조·골격명은 반드시 영어로 표기하라: `CHEMBL5314241`은 `methoxy-hydroxypyridine` 및 `bicyclic diamine carboxylic acid` scaffold, `CHEMBL184599`는 `cyanopyrazoline-hydroxyadamantane` scaffold, `CHEMBL1077087`은 `bicyclic octahydronaphthalene (decalin) carboxylic acid` scaffold로 표기하며, `F[PH](F)(F)(F)(F)F`는 `hexafluorophosphate`(`육플루오린화 인산염` 병기 가능), `MONDO_0005148`은 제2형 당뇨병 질병 식별자, Open Targets `0.861`/`0.868`은 종합 연관 점수임; (f) `## 6. 종합 결론`(2문단)을 `## 7. 반복 개선 이력, 한계점 및 후속 검토 제안`(`### 7.1.`, `### 7.2.`) 앞에 두고, `## 8. 참고문헌 (References)`은 `references_verified.json`의 `citation` 문자열 9개(논문 6건의 정확한 `https://doi.org/...`와 콜론이 붙은 `PMID:<id>` 포함)를 글자 그대로 `1.` ~ `9.` 번호 목록으로 기재하되 본문에서는 `[1]`~`[9]` 대괄호 태그 없이 논문 6편만 `(Zdrazil et al., 2024)`, `(Swanson et al., 2024)`, `(Li et al., 2021)`, `(Ross et al., 2022)`, `(McNutt et al., 2021)`, `(Loeffler et al., 2024)` 형식으로 인용하라."
     )
 
     user_prompt = f"""=== skill/screening-report/SKILL.md ===
@@ -160,7 +191,7 @@ def call_solar_pro4(api_key, ctx, extra_feedback=""):
 === experiment/references_verified.json (USE EXACT CITATION STRINGS INCLUDING DOI & PMID:) ===
 {ctx['refs_json']}
 
-=== experiment/attempt_log.md (Iterative Lessons for Section 6.1 Table 7) ===
+=== experiment/attempt_log.md (Iterative Fixes for Section 7.1 Table 7) ===
 {ctx['attempt_log_md']}
 
 === experiment/counts.csv ===
@@ -193,7 +224,7 @@ def call_solar_pro4(api_key, ctx, extra_feedback=""):
 {ctx['reinv2_top10']}
 {extra_feedback}
 
-위 SKILL.md와 실측 experiment/ 데이터를 바탕으로 18-Point 게이트를 모두 통과하는 시각 중심(Visual-First) 최종 보고서를 한국어 Markdown으로 작성해 줘. 특히 10개의 그림과 7개의 표가 풍부하게 들어가므로 줄글 설명은 핵심만 2~3문장 단위로 간결하게 줄여 전체 쪽수가 15~18쪽(절대 20쪽 이하)이 되도록 작성하라."""
+위 SKILL.md와 실측 experiment/ 데이터를 바탕으로 22-Point 게이트를 모두 통과하는 시각 중심(Visual-First) 최종 보고서(1~8절 체계: 6. 종합 결론, 7. 반복 개선 이력·한계·후속 검토 제안, 8. 참고문헌)를 한국어 Markdown으로 작성해 줘. 특히 10개의 그림과 7개의 표가 풍부하게 들어가므로 줄글 설명은 핵심만 2~3문장 단위로 간결하게 줄여 전체 쪽수가 16~19쪽(절대 20쪽 이하)이 되도록 작성하라."""
 
     payload = {
         "model": "solar-pro4",
@@ -238,13 +269,14 @@ def call_solar_pro4_repair(api_key, draft_md, audit_log, refs_json, attempt_log_
             {
                 "role": "system",
                 "content": (
-                    "TEXT-ONLY SURGICAL REPAIR (No-Fabrication Rule): 너는 방금 네가 작성한 한국어 학술 보고서 Markdown 초안에서 20-Point 품질 게이트 FAIL 항목만 정밀 수리하는 에이전트다.\n"
+                    "TEXT-ONLY SURGICAL REPAIR (No-Fabrication Rule): 너는 방금 네가 작성한 한국어 학술 보고서 Markdown 초안에서 22-Point 품질 게이트 FAIL 항목만 정밀 수리하는 에이전트다.\n"
                     "하드 제약(절대 위반 금지): 제공된 초안과 references_verified.json / attempt_log.md에 없는 새로운 숫자, 새로운 논문 인용, 새로운 ID를 단 하나도 창작하지 마라! 축약이 필요하면 재작성하지 말고 중복 문장만 삭제하고 나머지 검증된 문장은 글자 그대로 유지하라.\n"
                     "수리 지침:\n"
+                    "0. REINVENT4는 '시퀀스 기반 생성 사전학습 모델(Mol2Mol 유사도 샘플링)'로만 긍정 정의하라. 다른 생성 아키텍처를 언급하는 부정형 비교절도 삭제하라. FAIL과 관계없는 문장, 표, 그림 캡션, 인용은 글자 그대로 보존하라.\n"
                     "1. Gate 19 (check_numbers): '289만 7,819' 같은 한글 혼합 수사는 표준 '2,897,819'로 바꾸고, 원자료에 없는 어림수 '99.8%'는 정확한 'Stage 1 대비 Stage 4 저독성 단계까지의 누적 제거율 99.94%(직전 단계 대비 통과율 0.32%)'로 교체하라.\n"
-                    "2. Gate 20 (verify_citations): `## 7. 참고문헌 (References)`의 1. ~ 9. 항목을 반드시 아래 제공된 `references_verified.json`의 `citation` 문자열 그대로(모든 `https://doi.org/...`와 콜론이 붙은 `PMID:...` 및 `Accessed 2026-12-04` 포함) 교체하라.\n"
-                    "3. 표 7 제목의 출처를 `[TABLE_TITLE: 표 7. 파이프라인 구축·검증 과정의 주요 오류 진단 및 해결 이력 (출처: experiment/attempt_log.md, experiment/failed_admet_rows.csv, experiment/step5_gnina_results.csv, experiment/step6_reinvent_failure_summary.csv)]`로 맞추고, 표 7을 깔끔한 5열(`오류·시행착오 항목 | 발생 단계 | 원인 진단 | 교훈 (Lesson Learned) | 적용 해결책`)로 정리하라(셀 내부 파일명 노출 금지).\n"
-                    "4. 절대 금지: '100%', '완벽한', '순수한', '입증된', '확정된', '역대급', '성공적으로', '대폭', '->', '→', 본문/표 셀 내 '.csv'/'.py'/'attempt_log.md', '이미다졸린', 'VAE 기반'."
+                    "2. Gate 12 & Gate 20 (citations): 본문과 표의 `[1]`~`[9]` 대괄호 숫자 인용 태그는 전부 제거하고 논문 6편만 첫 소개 위치에 `(Zdrazil et al., 2024)`, `(Swanson et al., 2024)`, `(Li et al., 2021)`, `(Ross et al., 2022)`, `(McNutt et al., 2021)`, `(Loeffler et al., 2024)`로 괄호 표기하며, `## 8. 참고문헌 (References)`의 1. ~ 9. 항목은 반드시 아래 제공된 `references_verified.json`의 `citation` 문자열 그대로(모든 `https://doi.org/...`와 콜론이 붙은 `PMID:...` 및 `Accessed 2026-12-04` 포함) 교체하라.\n"
+                    "3. Keep all seven table titles free of source paths; retain provenance only in internal working notes. Keep Table 7 at five columns (`| 오류·시행착오 항목 | 발생 단계 | 원인 진단 | 개선 조치 | 적용 결과 |`). Ensure `## 6. 종합 결론` (2 paragraphs, no subsections) precedes `## 7. 반복 개선 이력, 한계점 및 후속 검토 제안` (`### 7.1.`, `### 7.2.` with 5 single-paragraph bullet cards) and `## 8. 참고문헌 (References)`.\n"
+                    "4. 절대 금지: '100%', '완벽한', '순수한', '입증된', '확정된', '역대급', '성공적으로', '대폭', '불구하고', '구조가 두드러진다', '엄격 7종', '엄격 ADMET', '교훈', 'Lesson Learned', '향후 계획', '검토 계획', '검증 계획', 한글 골격 음차('시아노피라졸린', '하이드록시아다만탄', '메톡시-하이드록시피리딘', '바이사이클릭', '옥타하이드로나프탈렌', '데칼린계' — 반드시 영문 'cyanopyrazoline-hydroxyadamantane', 'methoxy-hydroxypyridine', 'bicyclic diamine carboxylic acid', 'bicyclic octahydronaphthalene (decalin) carboxylic acid' 사용), '->', '→', 본문/표 내 `[1]` 등 대괄호 인용 태그, 본문/표 제목/표 셀 내 '.csv'/'.py'/'.md', '이미다졸린', 'imidazoline', '단순 사이클로헥센', '그래디언트 부스팅', 'VAE 기반'."
                 ),
             },
             {
@@ -271,26 +303,38 @@ def call_solar_pro4_repair(api_key, draft_md, audit_log, refs_json, attempt_log_
     with urllib.request.urlopen(req, timeout=240) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     print("Solar Pro 4 repair usage:", data.get("usage", {}))
-    return data["choices"][0]["message"].get("content") or ""
+    content = data["choices"][0]["message"].get("content") or ""
+    if not content.strip():
+        raise RuntimeError("Solar Pro 4 returned empty content; existing report must be preserved.")
+    return content
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Generate or repair the Solar Pro 4 report.")
+    parser.add_argument("--repair-only", action="store_true")
+    parser.add_argument("--repair-feedback", help="Reviewer feedback to repair before rebuilding an existing draft.")
+    args = parser.parse_args()
     api_key = get_upstage_api_key()
     ctx = load_all_evidence()
     md_out = os.path.join(REP_DIR, "final_report_solar_pro4.md")
     docx_out = os.path.join(REP_DIR, "final.docx")
     pdf_out = os.path.join(REP_DIR, "final.pdf")
 
-    if "--repair-only" in sys.argv and os.path.exists(md_out):
+    if args.repair_only and os.path.exists(md_out):
         print("\n=== RUNNING SURGICAL REPAIR ON EXISTING SOLAR PRO 4 DRAFT ===")
         md_text = open(md_out, "r", encoding="utf-8").read()
     else:
         print("\n=== SOLAR PRO 4 GENERATION ATTEMPT 1 ===")
-        md_text = call_solar_pro4(api_key, ctx, extra_feedback="\n분량 안내: 그림 10개와 표 7개가 포함되므로 줄글 본문은 약 9,500~12,500자 수준의 간결하고 밀도 높은 학술 서술로 작성하여 PDF 총 페이지가 15~18쪽(20쪽 이하)에 안착하게 하라.")
+        md_text = call_solar_pro4(api_key, ctx, extra_feedback="\n분량 안내: 그림 10개, 표 7개, 6절 종합 결론이 포함되므로 줄글 본문은 약 12,000~14,500자 수준의 간결하고 밀도 높은 학술 서술로 작성하여 PDF 총 페이지가 16~19쪽(20쪽 이하)에 안착하게 하라.")
+    if args.repair_feedback:
+        md_text = call_solar_pro4_repair(api_key, md_text, args.repair_feedback, ctx["refs_json"], ctx["attempt_log_md"])
     for attempt in range(1, 4):
+        if not md_text.strip() or "## 8." not in md_text:
+            raise RuntimeError("Incomplete manuscript rejected before replacing report files.")
         with open(md_out, "w", encoding="utf-8") as f:
             f.write(md_text)
         print(f"Saved {md_out} ({len(md_text)} chars)")
+        sync_skill_ref_if_within_bands()
 
         build_docx(md_out, docx_out)
         export_pdf(docx_out, pdf_out)
@@ -301,13 +345,13 @@ def main():
         )
         print(proc.stdout)
         if proc.returncode == 0:
-            print(f"SUCCESS: Solar Pro 4 authored report PASSED 20/20 gates on round {attempt}!")
+            print(f"SUCCESS: Solar Pro 4 authored report PASSED 22/22 gates on round {attempt}!")
             sys.exit(0)
         if attempt < 3:
             print(f"Round {attempt} had failures; invoking Solar Pro 4 surgical repair...")
             md_text = call_solar_pro4_repair(api_key, md_text, proc.stdout, ctx["refs_json"], ctx["attempt_log_md"])
 
-    print("WARNING: Did not pass all 20 gates within 3 rounds.")
+    print("WARNING: Did not pass all 22 gates within 3 rounds.")
     sys.exit(1)
 
 

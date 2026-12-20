@@ -136,6 +136,9 @@ def count_pdf_pages_read_only() -> int | None:
 def check_banned_and_artifacts(all_text: str, full_prose: str, fig_caps_text: list[str]) -> list[str]:
     banned = [
         "100%", "완벽한", "순수한", "입증된", "확정된", "역대급", "성공적으로", "대폭",
+        "불구하고", "구조가 두드러진다", "엄격 7종", "엄격 ADMET", "lesson learned", "교훈",
+        "향후 계획", "검토 계획", "검증 계획",
+        "시아노피라졸린", "하이드록시아다만탄", "메톡시-하이드록시피리딘", "바이사이클릭", "옥타하이드로나프탈렌", "데칼린계",
         "수업 예시", "과제 배점", "수업자료에서", "과제 루브릭", "기말 프로젝트 요구사항",
         "->", "→", "as an ai", "this report does not claim", "without repeating",
         "스킬 지시에 따라", "보고서 작성 지침", "작성 규칙에 따라", "구분하기 위해 명시해야",
@@ -151,6 +154,11 @@ def check_banned_and_artifacts(all_text: str, full_prose: str, fig_caps_text: li
         found.append("PMID without colon (use 'PMID:<id>')")
     if "$" in all_text or "\\text{" in all_text:
         found.append("raw LaTeX math marker in text")
+    pre_ref_all = full_prose.split("8. 참고문헌")[0] + "\n" + (
+        all_text[len(full_prose):] if all_text.startswith(full_prose) else all_text.split("8. 참고문헌")[0]
+    )
+    if re.search(r"\[\d+(?:\s*[-–,]\s*\d+)*\]", pre_ref_all):
+        found.append("bracketed numeric citation tag ([1], [5][7] etc.) in prose/table — use (Author et al., Year)")
     not_x_cnt = len(re.findall(r"아니라", full_prose))
     if not_x_cnt > 2:
         found.append(f"excessive '~가 아니라' contrasts ({not_x_cnt} > 2)")
@@ -180,14 +188,21 @@ def plain_sync_text(s: str) -> str:
     return re.sub(r"[`*_]", "", s).strip()
 
 
+def is_table_title(text: str) -> bool:
+    return bool(re.match(r"^표\s+\d+\.", text.strip()))
+
+
 def selftest() -> int:
     print("=== [selftest] Verifying that quality gates actively reject defective inputs ===")
     cases = [
+        ("Table title accepted", is_table_title("표 1. 후보 표적 비교")),
+        ("Prose mentioning numbered table rejected", not is_table_title("결과는 표 1. 후보 표적 비교에 제시하였다.")),
         ("Prohibited superlative & arrow", bool(check_banned_and_artifacts("100% 성공적으로 -> 완료", "100%", []))),
         ("Generator hex/alpha/LaTeX leak", bool(check_banned_and_artifacts("#C99738 alpha = 0.38 $x$", "#C99738", []))),
         ("Authoring directive leak in prose", bool(check_banned_and_artifacts("스킬 지시에 따라 구분하기 위해 명시해야 한다.", "스킬 지시에 따라", []))),
         ("Repeated panel (b) in caption", bool(check_banned_and_artifacts("", "", ["그림 1. (a) 첫 패널 (b) 둘째 패널. (b) 중복 패널."]))),
         ("PMID missing colon", bool(check_banned_and_artifacts("PMID 38913862", "PMID 38913862", []))),
+        ("Bracketed numeric citation [5][7]", bool(check_banned_and_artifacts("분자를 확보하였다[5][7].", "확보하였다[5][7].", []))),
         ("Korean-particle '.csv에서' / '.py를' leak",
          bool(check_path_leaks("본문은 counts.csv에서 읽고 step3.py를 실행했다.", "본문은 counts.csv에서 읽고 step3.py를 실행했다."))),
     ]
@@ -276,7 +291,7 @@ def main() -> int:
     # Gate 04: All narrative body & card runs explicitly 11.0pt + terminal punctuation on 11pt paragraphs
     bad_body_fs = []
     unpunctuated = []
-    ref_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("7. 참고문헌")), len(paras))
+    ref_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("8. 참고문헌")), len(paras))
     checked_runs = 0
     for p in paras[:ref_idx]:
         txt = p.text.strip()
@@ -301,9 +316,8 @@ def main() -> int:
     gate(5, "Zero prohibited terms, directives, generator leaks, panel repeats, or excess '~가 아니라'",
          not found_banned, f"found={found_banned}")
 
-    # Gate 06: Korean-particle-safe path/extension leak check (no `.py` anywhere; no `.csv`/`.md`/dirs in prose/cells)
-    allowed_tbl_title = re.compile(r"^표\s+[3-7]\.\s.*\(출처:\s*(?:experiment/[A-Za-z0-9_./-]+(?:,\s*)?)+\)$")
-    narrative_and_cells = "\n".join(p.text for p in paras if not allowed_tbl_title.match(p.text.strip())) + "\n" + table_text
+    # Gate 06: Korean-particle-safe path/extension leak check (no `.py`, `.csv`, `.md`, or repo dirs anywhere in DOCX)
+    narrative_and_cells = "\n".join(p.text for p in paras) + "\n" + table_text
     leaks = check_path_leaks(all_text, narrative_and_cells)
     gate(6, "Zero local paths, zero '.py' anywhere, and Korean-particle-safe '.csv'/'.md' isolation",
          not leaks, f"leaks={leaks[:4]}")
@@ -341,14 +355,14 @@ def main() -> int:
         return found_cards
 
     cards_43 = count_section_cards("4.3.")
-    cards_62 = count_section_cards("6.2.")
-    gate(7, "Strict Bold-Placement & structural single-paragraph cards (4.3=5 cards, 6.2=5 cards)",
-         not bad_bold and len(cards_43) == 5 and len(cards_62) == 5,
-         f"4.3_cards={len(cards_43)}, 6.2_cards={len(cards_62)}, issues={bad_bold[:4]}")
+    cards_72 = count_section_cards("7.2.")
+    gate(7, "Strict Bold-Placement & structural single-paragraph cards (4.3=5 cards, 7.2=5 cards)",
+         not bad_bold and len(cards_43) == 5 and len(cards_72) == 5,
+         f"4.3_cards={len(cards_43)}, 7.2_cards={len(cards_72)}, issues={bad_bold[:4]}")
 
-    # Gate 08: Required section hierarchy (1..7 + concise noun-phrase subsections) & 9 numbered 8.4pt references
-    headings = [p.text.strip() for p in paras if re.match(r"^[1-7](\.\d+)?\.\s+", p.text.strip())]
-    req_secs = ["1. ", "2. ", "2.1.", "2.2.", "3. ", "3.1.", "3.2.", "4. ", "4.1.", "4.2.", "4.3.", "5. ", "5.1.", "5.2.", "6. ", "6.1.", "6.2.", "7. "]
+    # Gate 08: Required section hierarchy (1..8 + concise noun-phrase subsections) & 9 numbered 8.4pt references
+    headings = [p.text.strip() for p in paras if re.match(r"^[1-8](\.\d+)?\.\s+", p.text.strip())]
+    req_secs = ["1. ", "2. ", "2.1.", "2.2.", "3. ", "3.1.", "3.2.", "4. ", "4.1.", "4.2.", "4.3.", "5. ", "5.1.", "5.2.", "6. ", "7. ", "7.1.", "7.2.", "8. "]
     missing_secs = [s for s in req_secs if not any(h.startswith(s) for h in headings)]
     clause_h = [h for h in headings if re.search(r"\?|어떻게|왜\s", h)]
     ref_paras_objs = [p for p in paras[ref_idx + 1:] if re.match(r"^\d+\.\s+", p.text.strip())]
@@ -357,7 +371,7 @@ def main() -> int:
         (r.font.size is not None and 8.0 <= r.font.size.pt <= 8.6 and not r.bold)
         for p in ref_paras_objs for r in p.runs if r.text.strip()
     )
-    gate(8, "Required noun-phrase section hierarchy (1-7 & N.M.) and 9 numbered 8.4pt references",
+    gate(8, "Required noun-phrase section hierarchy (1-8 & N.M.) and 9 numbered 8.4pt references",
          not missing_secs and not clause_h and len(ref_paras) == 9 and ref_font_ok,
          f"missing={missing_secs}, clause_headings={clause_h}, refs={len(ref_paras)}, ref_font_ok={ref_font_ok}")
 
@@ -381,14 +395,13 @@ def main() -> int:
          len(doc.tables) == 7 and all(c <= 6 for c in col_counts) and not bad_tbl,
          f"tables={len(doc.tables)}, cols={col_counts}, issues={bad_tbl}")
 
-    # Gate 10: Complete tables (1-2) carry clean bare titles; summary/excerpt tables (3-7) cite `experiment/...`
-    tbl_titles = [p.text.strip() for p in paras if re.match(r"^표\s+\d+\.", p.text.strip())]
-    missing_tt = [f"표 {n}" for n in range(1, 8) if not any(t.startswith(f"표 {n}.") for t in tbl_titles)]
-    dirty_full_tbls = [n for n in (1, 2) if any(t.startswith(f"표 {n}.") and ("출처:" in t or "/" in t) for t in tbl_titles)]
-    missing_sources = [n for n in range(3, 8) if not any(t.startswith(f"표 {n}.") and re.search(r"\(출처:\s*(?:experiment/[A-Za-z0-9_./-]+(?:,\s*)?)+\)$", t) for t in tbl_titles)]
-    gate(10, "Table caption convention (complete Tables 1-2 bare; excerpt/summary Tables 3-7 cite experiment/)",
-         len(tbl_titles) == 7 and not missing_tt and not dirty_full_tbls and not missing_sources,
-         f"count={len(tbl_titles)}, dirty_1_2={dirty_full_tbls}, missing_3_7={missing_sources}")
+    # Gate 10: All seven table titles are clean and contain no source paths.
+    tbl_titles = [p.text.strip() for p in paras if is_table_title(p.text)]
+    missing_tt = [n for n in range(1, 8) if not any(re.match(rf"^\uD45C\s+{n}\.", t) for t in tbl_titles)]
+    dirty_titles = [t for t in tbl_titles if "experiment/" in t or ".csv" in t or ".md" in t]
+    gate(10, "All seven table titles present; no source paths in titles",
+         len(tbl_titles) == 7 and not missing_tt and not dirty_titles,
+         f"count={len(tbl_titles)}, missing={missing_tt}, dirty={dirty_titles}")
 
     # Gate 11: All 10 figures embedded with keep_together non-bold (a)/(b) captions (48-220 chars) & zero consecutive figures
     short_or_long_caps = [f"{p.text[:16]}({len(p.text.strip())})" for p in fig_caps if not (48 <= len(p.text.strip()) <= 220)]
@@ -402,10 +415,22 @@ def main() -> int:
     gate(11, "All 10 figures embedded with keep_together (a)/(b) captions (48-220 chars) & connecting prose", ok11,
          f"imgs={len(doc.inline_shapes)}, caps={len(fig_caps)}, bounds={short_or_long_caps}, split={split_caps}, missing_ab={missing_ab}, consec={consec}")
 
-    # Gate 12: All 9 references cited in body text/tables
-    body_before_refs = full_prose[:full_prose.find("7. 참고문헌")] + "\n" + table_text
-    uncited = [n for n in range(1, 10) if not (f"[{n}]" in body_before_refs or any(f"{a}–{b}" in body_before_refs for a in range(1, n + 1) for b in range(n, 10)))]
-    gate(12, "All 9 references [1]-[9] cited in body text/tables", not uncited, f"compared=9, uncited={uncited}")
+    # Gate 12: Parenthetical (Author et al., Year) paper citations & named DB provenance (zero [N] tags)
+    body_before_refs = full_prose[:full_prose.find("8. 참고문헌")] + "\n" + table_text
+    req_author_year = [
+        "Zdrazil et al., 2024",
+        "Swanson et al., 2024",
+        "Li et al., 2021",
+        "Ross et al., 2022",
+        "McNutt et al., 2021",
+        "Loeffler et al., 2024",
+    ]
+    req_dbs = ["Open Targets", "P37231", "5Y2O"]
+    missing_cites = [c for c in (req_author_year + req_dbs) if c not in body_before_refs]
+    bracket_cites = re.findall(r"\[\d+(?:\s*[-–,]\s*\d+)*\]", body_before_refs)
+    gate(12, "Parenthetical (Author et al., Year) paper citations & named DBs (zero [N] tags)",
+         not missing_cites and not bracket_cites,
+         f"compared={len(req_author_year) + len(req_dbs)}, missing={missing_cites}, bracket_tags={bracket_cites[:4]}")
 
     # Gate 13: Dynamic cross-check of all key counts and IDs against experiment/ CSVs using must_get()
     counts_df = pd.read_csv(EXP_DIR / "counts.csv")
@@ -446,7 +471,9 @@ def main() -> int:
 
     # Gate 16: Scientific fact, architecture accuracy, key-term presence & non-conflation gate
     fact_issues = []
-    if "2XKW" not in all_text or "-7.95" not in all_text:
+    cross_df = pd.read_csv(EXP_DIR / "step5_cross_docking_2xkw.csv")
+    cross_aff_tokens = [f"{float(must_get(row, 'aff_2xkw_kcal', 'step5_cross_docking_2xkw')):.2f}" for _, row in cross_df.iterrows()]
+    if "2XKW" not in all_text or not any(tok in all_text for tok in cross_aff_tokens):
         fact_issues.append("missing_2XKW_cross_docking")
     if not (("0 / 10" in all_text or "0/10" in all_text) and "hERG > 0.2" in all_text):
         fact_issues.append("missing_REINVENT_Round1_hERG_failure_analysis")
@@ -464,11 +491,11 @@ def main() -> int:
             fact_issues.append("OpenTargets_score_misinterpreted")
     if re.search(r"CHEMBL(358058|142221)[^.\n]{0,25}\([+\-−]\)", all_text):
         fact_issues.append("unverified_optical_rotation_(+)/(-)_label")
-    if "이미다졸린" in all_text:
+    if "이미다졸린" in all_text or "imidazoline" in all_text.lower():
         fact_issues.append("CHEMBL184599_scaffold_misnomer(is_cyanopyrazoline_not_imidazoline)")
     if "그래디언트 부스팅" in all_text:
         fact_issues.append("ADMET_AI_mislabeled_as_gradient_boosting(must_be_Chemprop_DMPNN_MLP)")
-    if "단순 사이클로헥센" in all_text:
+    if "단순 사이클로헥센" in all_text or "simple cyclohexene" in all_text.lower():
         fact_issues.append("CHEMBL1077087_mislabeled_as_simple_cyclohexene(is_bicyclic_octahydronaphthalene_decalin)")
     if re.search(r"EFO\s*ID[^.\n]{0,25}MONDO_", all_text, re.I) or "질병 식별자 (MONDO ID))" in all_text:
         fact_issues.append("MONDO_0005148_mislabeled_or_placeholder")
@@ -491,7 +518,11 @@ def main() -> int:
         fact_issues.append("CHEMBL2373953_failure_cause_missing_3D_embedding")
     if not re.search(r"CNN\s*(?:Aff|Affinity)[^.\n]{0,25}(6\.0|6\s*이상)", all_text, re.I):
         fact_issues.append("missing_CNNaff_ge_6.0_in_pass_docking_filter")
-    req_terms = ["종합 연관 점수", "Bemis–Murcko", "코사인 유사도", "강체", "Mol2Mol"]
+    if len(doc.tables) == 7:
+        t7_hdr = [c.text.strip() for c in doc.tables[6].rows[0].cells]
+        if t7_hdr != ["오류·시행착오 항목", "발생 단계", "원인 진단", "개선 조치", "적용 결과"]:
+            fact_issues.append(f"Table7_headers_mismatch:{t7_hdr}")
+    req_terms = ["종합 연관 점수", "Bemis–Murcko", "코사인 유사도", "강체", "Mol2Mol", "cyanopyrazoline-hydroxyadamantane"]
     missing_terms = [tm for tm in req_terms if tm not in all_text]
     if missing_terms:
         fact_issues.append(f"missing_key_terms:{missing_terms}")
