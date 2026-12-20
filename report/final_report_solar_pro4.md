@@ -2,9 +2,9 @@
 
 ## 1. 요약 (Executive Summary)
 
-본 보고서는 제2형 당뇨병(Type 2 Diabetes Mellitus, MONDO_0005148)의 핵수용체 표적인 PPARG(Peroxisome proliferator-activated receptor gamma, P37231)를 대상으로, ChEMBL 37의 289만 7,819개 저분자 후보로부터 4종 아키텍처 7개 모델을 활용한 다단계 가상 스크리닝을 수행한 결과를 정리한다. Open Targets 종합 연관 점수 0.861을 근거로 PPARG를 선정하고, 결정 구조 PDB 5Y2O(1.801 Å, 리간드 8N6)와 교차 검증용 PDB 2XKW(2.02 Å)를 함께 사용하였다[1][2][3]. ADMET-AI 안전성 필터, Tox21 GNN 3종 및 IBM MoLFormer-XL의 다중 모델 Consensus, GNINA GPU 도킹을 순차적으로 적용하여 최종 5종의 우선 검토 후보를 도출하였으며, REINVENT4 1차 탐색의 hERG 전원 탈락 문제를 2차 5종 Seed Mol2Mol 확장으로 보완하여 184종 중 60종(32.6%)의 엄격 ADMET 통과 분자를 확보하였다[5][7][8][9].
+본 보고서는 제2형 당뇨병(Type 2 Diabetes Mellitus, MONDO_0005148)의 핵수용체 표적인 PPARG(Peroxisome proliferator-activated receptor gamma, P37231)를 대상으로, ChEMBL 37의 2,897,819개 저분자 후보로부터 4종 아키텍처 7개 모델을 활용한 다단계 가상 스크리닝을 수행한 결과를 정리한다. Open Targets 종합 연관 점수 0.861을 근거로 PPARG를 선정하고, 결정 구조 PDB 5Y2O(1.801 Å, 리간드 8N6)와 교차 검증용 PDB 2XKW(2.02 Å)를 함께 사용하였다[1][2][3]. ADMET-AI 안전성 필터, Tox21 GNN 3종 및 IBM MoLFormer-XL의 다중 모델 Consensus, GNINA GPU 도킹을 순차적으로 적용하여 최종 5종의 우선 검토 후보를 도출하였으며, REINVENT4 1차 탐색의 hERG 전원 탈락 문제를 2차 5종 Seed Mol2Mol 확장으로 보완하여 184종 중 60종(32.6%)의 엄격 ADMET 통과 분자를 확보하였다[5][7][8][9].
 
-모든 결론은 모델 예측 기준에 근거한 우선 검토 후보이며, 실험적 활성 측정이나 결합 친화도 검증이 수반되지 않은 예측 단계의 결과임을 명시한다. 특히 도킹 친화도(Vina Affinity), 3D CNN Pose Score, CNN Affinity는 서로 다른 물리량을 나타내므로 임의 합산하지 않았고, Tox21 GNN 출력은 NR-PPAR-gamma 활성 확률, MoLFormer-XL 출력은 대조 약물과의 코사인 유사도로 해석하였다[6][7]. 아래 본문은 그림 10종과 표 7종이 보여주는 수치 패턴을 짧게 해설하는 방식으로 구성한다.
+모든 결론은 모델 예측 기준에 근거한 우선 검토 후보이며, 실험적 활성 측정이나 결합 친화도 검증이 수반되지 않은 예측 단계의 결과임을 명시한다. 특히 도킹 친화도(Vina Affinity), 3D CNN Pose Score, CNN Affinity는 서로 다른 물리량을 나타내므로 임의 합산하지 않았고, Tox21 GNN 출력은 NR-PPAR-gamma 활성 확률, MoLFormer-XL 출력은 대조 약물과의 코사인 유사도로 해석하였다[6][7]. 아래 본문은 그림 10종과 표 7종이 보여주는 수치 패턴을 짧게 해설하는 방식으로 구성한다. 완결된 소규모 표 1과 2는 제목만 제시하였으며, 발췌 및 요약 표 3부터 7까지는 캡션 괄호에 원본 산출물 출처를 병기하였다.
 
 ## 2. 질병, 표적 단백질 및 3D 구조 선정 근거
 
@@ -12,7 +12,7 @@
 
 제2형 당뇨병(Type 2 Diabetes Mellitus, MONDO_0005148)의 저분자 약물 표적 후보로 PPARG와 GCK(Glucokinase)를 Open Targets 플랫폼에서 비교하였다. 두 표적 모두 종합 연관 점수가 0.861과 0.868로 높았으나, GCK는 승인된 양성 대조군 약물 수와 ChEMBL 활성 데이터 규모가 PPARG보다 작아 가상 스크리닝의 참조 기준이 부족하였다. 이에 PPARG를 주 표적으로 선정하고, 인슐린 감수성 개선 방향의 신규 골격 탐색을 목표로 삼았다[1].
 
-**[TABLE_TITLE: 표 1. Open Targets 기반 제2형 당뇨병 저분자 후보 표적 비교 (출처: experiment/target_selection.json)]**
+**[TABLE_TITLE: 표 1. Open Targets 기반 제2형 당뇨병 저분자 후보 표적 비교]**
 
 | 비교 항목 | PPARG | GCK |
 |---|---|---|
@@ -28,19 +28,19 @@ PPARG의 Open Targets 종합 연관 점수 0.861은 여러 근거 유형을 통�
 
 PPARG 리간드 결합 도메인(LBD)의 주 구조로는 인간 야생형(human wild-type) X선 결정 구조 PDB 5Y2O(분해능 1.801 Å, 돌연변이 0건)를 사용하였다. 결합 포켓 중심은 사슬 A의 x=-48.350, y=-2.169, z=78.208이며, 결정 리간드는 (S)-Pioglitazone(8N6)이다[3]. 강체(rigid-body) 도킹의 한계를 보완하기 위해 두 번째 Human WT 구조인 PDB 2XKW(2.02 Å)를 교차 도킹 대상으로 함께 사용하여, 주 구조에서 선별된 후보가 다른 결정 환경에서도 일관된 결합 모드를 보이는지 확인하였다[3].
 
-PDB 5Y2O와 2XKW는 모두 인간 야생형 PPARG LBD이지만, 결정화 조건과 리간드 결합 형태에 따라 포켓 잔기의 배열과 유연성이 다를 수 있다. 따라서 2XKW 교차 도킹 결과는 주 구조 도킹 결과를 독립적으로 입증하는 것이 아니라, 결합 친화도 추정의 구조적 강건성을 점검하는 보조 지표로 해석한다.
+PDB 5Y2O와 2XKW는 모두 인간 야생형 PPARG LBD이지만, 결정화 조건과 리간드 결합 형태에 따라 포켓 잔기의 배열과 유연성이 다를 수 있다. 따라서 2XKW 교차 도킹 결과는 주 구조 도킹과 함께 결합 친화도 추정의 구조적 강건성을 점검하는 보조 지표로 해석한다.
 
 ## 3. Virtual Screening 파이프라인 및 모델 선정 근거
 
 ### 3.1. 계산 자원 제약과 4종 아키텍처 7개 모델 사양
 
-ChEMBL 37의 289만 7,819개 분자에 대해 ADMET-AI 예측을 580개 청크로 나누어 수행한 뒤, 4종 아키텍처 7개 모델로 다단계 스크리닝을 구성하였다. Tox21 GNN 계열 3종(GCN, GAT, AttentiveFP)은 NR-PPAR-gamma 활성 확률을 예측하고, IBM MoLFormer-XL은 Pioglitazone 및 Rosiglitazone과의 코사인 유사도를 산출하며, GNINA 1.3.3은 GPU 기반 3D 도킹을 담당한다[5][6][7][8]. ADMET-AI는 흡수·분포·대사·배설·독성(ADMET) 프로파일을 일괄 예측한다[5].
+ChEMBL 37의 2,897,819개 분자에 대해 ADMET-AI 예측을 580개 청크로 나누어 수행한 뒤, 4종 아키텍처 7개 모델로 다단계 스크리닝을 구성하였다. Tox21 GNN 계열 3종(GCN, GAT, AttentiveFP)은 NR-PPAR-gamma 활성 확률을 예측하고, IBM MoLFormer-XL은 Pioglitazone 및 Rosiglitazone과의 코사인 유사도를 산출하며, GNINA 1.3.3은 GPU 기반 3D 도킹을 담당한다[5][6][7][8]. ADMET-AI는 흡수·분포·대사·배설·독성(ADMET) 프로파일을 일괄 예측한다[5].
 
-**[TABLE_TITLE: 표 2. Virtual Screening 파이프라인 구성 모델 사양 및 선정 근거 (출처: scripts/step3_filter_admet_scaffold.py, scripts/step4a_tox21_gnn_pparg.py, scripts/step4b_molformer_pparg.py, scripts/step5b_run_gnina_gpu.py, scripts/step6d_reinvent_expanded_admet_gnina.py)]**
+**[TABLE_TITLE: 표 2. 가상 스크리닝 파이프라인 구성 모델 사양 및 선정 근거]**
 
 | 모델 | 아키텍처 유형 | 예측 과제 | 학습·참조 데이터 | 선정 근거 |
 |---|---|---|---|---|
-| ADMET-AI | 그래디언트 부스팅 기반 ADMET 예측 | HIA, 생체이용률, 수용해도, DILI, hERG, AMES, ClinTox | 대규모 화합물 ADMET 데이터셋[5] | 초기 대규모 필터로 안전성·흡수 불량 분자 조기 제거 |
+| ADMET-AI | Chemprop 방향성 메시지 전달 신경망(D-MPNN) 및 RDKit 기술자 결합 MLP | HIA, 생체이용률, 수용해도, DILI, hERG, AMES, ClinTox | 대규모 화합물 ADMET 데이터셋[5] | 초기 대규모 필터로 안전성·흡수 불량 분자 조기 제거 |
 | Tox21 GNN-GCN | 그래프 합성곱 신경망 | NR-PPAR-gamma 활성 확률 | Tox21 계열 핵수용체 활성 데이터[6] | PPARG 활성 예측 3종 중 하나로 골격 대표 백분위 Consensus 구성 |
 | Tox21 GNN-GAT | 그래프 주의 신경망 | NR-PPAR-gamma 활성 확률 | Tox21 계열 핵수용체 활성 데이터[6] | GCN·AttentiveFP와 상호 보완적인 그래프 주의 기반 예측 |
 | Tox21 GNN-AttentiveFP | 어텐티브 핑거프린트 GNN | NR-PPAR-gamma 활성 확률 | Tox21 계열 핵수용체 활성 데이터[6] | 분자 그래프의 장거리 의존성에 민감한 PPARG 활성 추정 |
@@ -52,7 +52,7 @@ ChEMBL 37의 289만 7,819개 분자에 대해 ADMET-AI 예측을 580개 청크�
 
 **[FIGURE: fig1_screening_funnel.png | 그림 1. (a) 4종 아키텍처 7개 모델 가상 스크리닝 워크플로 모식도 및 (b) ChEMBL 원시 데이터부터 최종 우선 후보까지의 단계별 로그 축소 funnel.]**
 
-그림 1(a)는 ADMET-AI 초기 필터에서 Tox21 GNN 3종과 MoLFormer-XL의 Consensus, GNINA 도킹, REINVENT4 생성 확장으로 이어지는 4종 아키텍처 7개 모델의 흐름을 보여준다. 그림 1(b)의 funnel은 Stage 0의 289만 7,819개에서 Stage 7의 도킹 완료 29개까지 각 단계가 로그 스케일로 후보를 축소하는 모습을 나타낸다. 초기 ADMET-AI 필터가 전체 후보의 약 99.8%를 제거하고, 저독성·골격 대표화·Consensus 단계가 추가로 압축하는 구조가 두드러진다.
+그림 1(a)는 ADMET-AI 초기 필터에서 Tox21 GNN 3종과 MoLFormer-XL의 Consensus, GNINA 도킹, REINVENT4 생성 확장으로 이어지는 4종 아키텍처 7개 모델의 흐름을 보여준다. 그림 1(b)의 funnel은 Stage 0의 2,897,819개에서 Stage 7의 도킹 완료 29개까지 각 단계가 로그 스케일로 후보를 축소하는 모습을 나타낸다. Stage 1 대비 Stage 4 저독성 단계까지의 누적 제거율 99.94%(직전 단계 대비 통과율 0.32%)로 초기 ADMET-AI 필터가 전체 후보를 크게 압축하고, 저독성·골격 대표화·Consensus 단계가 추가로 압축하는 구조가 두드러진다.
 
 ### 3.2. 단계별 후보 수·실패 기록
 
@@ -75,7 +75,7 @@ Stage 7의 도킹 대상은 후보 30종과 양성 대조군 2종(Pioglitazone, 
 
 **[FIGURE: fig2_scaffold_diversity.png | 그림 2. (a) Stage 4–5 분자량 대 LogP 화학 공간 분포(747개 고유 골격) 및 (b) 최종 후보의 청록색 Bemis–Murcko 골격 강조와 추출 골격 구조.]**
 
-그림 2(a)는 Stage 4 저독성 통과 분자와 Stage 5 골격 대표의 분자량·LogP 분포를 함께 보여준다. 747개 고유 골격이 200~500 Da, LogP 0~4 구간에 비교적 밀집되어 있으며, 이는 Lipinski 규칙과 경구 흡수 필터를 동시에 통과한 화학 공간의 특성을 반영한다. 그림 2(b)는 최종 5종 우선 검토 후보의 Bemis–Murcko 골격을 청록색으로 강조하고, 각 골격 구조를 추출하여 비교한다. CHEMBL358058과 CHEMBL142221은 거울상 입체이성질체 쌍으로 동일 골격을 공유하고, CHEMBL5314241은 메톡시-하이드록시피리딘 및 바이사이클릭 디아민 카복실산 구조, CHEMBL184599는 시아노피라졸린-하이드록시아다만탄 골격, CHEMBL1077087은 단순 사이클로헥센 골격으로 서로 다른 화학 공간을 점유한다.
+그림 2(a)는 Stage 4 저독성 통과 분자와 Stage 5 골격 대표의 분자량·LogP 분포를 함께 보여준다. 747개 고유 골격이 200~500 Da, LogP 0~4 구간에 비교적 밀집되어 있으며, 이는 Lipinski 규칙과 경구 흡수 필터를 동시에 통과한 화학 공간의 특성을 반영한다. 그림 2(b)는 최종 5종 우선 검토 후보의 Bemis–Murcko 골격을 청록색으로 강조하고, 각 골격 구조를 추출하여 비교한다. CHEMBL358058과 CHEMBL142221은 거울상 입체이성질체 쌍으로 동일 골격을 공유하고, CHEMBL5314241은 메톡시-하이드록시피리딘 및 바이사이클릭 디아민 카복실산 구조, CHEMBL184599는 시아노피라졸린-하이드록시아다만탄 골격, CHEMBL1077087은 바이사이클릭 옥타하이드로나프탈렌(데칼린계) 골격으로 서로 다른 화학 공간을 점유한다.
 
 ## 4. 다중 모델 일치 선별 및 GNINA 3D 도킹·교차 검증 결과
 
@@ -135,7 +135,7 @@ Stage 5의 927종 골격 대표에 대해 Tox21 GNN 3종(GCN, GAT, AttentiveFP)�
 
 - **CHEMBL184599**: 시아노피라졸린-하이드록시아다만탄 골격으로, QED 0.806, CNN Score 0.7155, CNN Aff 6.235로 3중 필터를 충족한다. hERG 0.146, DILI 0.162이며, MoLFormer-XL 최대 대조 유사도 0.669로 대조 약물과의 화학적 근접성이 비교적 높다. 수용해도(Solubility_AqSolDB -1.94)는 최종 5종 중 가장 양호한 편이며, hERG 경계(0.146)를 함께 고려할 필요가 있다.
 
-- **CHEMBL1077087**: 단순 사이클로헥센 골격으로, CNN Score 0.8922가 최종 5종 중 가장 높아 포즈 신뢰도가 우수하다. Vina Aff -6.13 kcal/mol, CNN Aff 6.038로 3중 필터를 통과하며, hERG 0.169, DILI 0.168이다. 다만 Vina Affinity와 CNN Aff가 5종 중 가장 낮고, 분자량 250.34 Da로 작은 편이므로 결합 친화도 강화 여지가 있다.
+- **CHEMBL1077087**: 바이사이클릭 옥타하이드로나프탈렌(데칼린계) 카복실산 골격으로, CNN Score 0.8922가 최종 5종 중 가장 높아 포즈 신뢰도가 우수하다. Vina Aff -6.13 kcal/mol, CNN Aff 6.038로 3중 필터를 통과하며, hERG 0.169, DILI 0.168이다. 다만 Vina Affinity와 CNN Aff가 5종 중 가장 낮고, 분자량 250.34 Da로 작은 편이므로 결합 친화도 강화 여지가 있다.
 
 **[FIGURE: fig8_admet_safety_profile.png | 그림 8. (a) 최종 후보 5종의 7개 ADMET 안전성·흡수 프로파일과 (b) 최종 5종 및 REINVENT4 유도체의 수용해도(logS) 대 hERG 안전 마진 분포.]**
 
@@ -194,15 +194,15 @@ REINVENT4 1차 탐색은 3종 Seed(CHEMBL5314241, CHEMBL358058, CHEMBL142221)로
 
 파이프라인 구축·검증 과정에서 발생한 주요 오류와 해결 이력을 정리한다. SMILES 파싱 실패, RDKit 3D 컨포머 임베딩 실패, REINVENT4 1차 hERG 전원 탈락, 도킹 입체 충돌 등이 주요 이슈였으며, 각 단계에서 필터 규칙 조정, Seed 확장, 전수 스크리닝 도입 등으로 대응하였다.
 
-**[TABLE_TITLE: 표 7. 파이프라인 구축·검증 과정의 주요 오류 진단 및 해결 이력 (출처: experiment/failed_admet_rows.csv, experiment/step5_gnina_results.csv, experiment/step6_reinvent_failure_summary.csv)]**
+**[TABLE_TITLE: 표 7. 파이프라인 구축·검증 과정의 주요 오류 진단 및 해결 이력 (출처: experiment/attempt_log.md, experiment/failed_admet_rows.csv, experiment/step5_gnina_results.csv, experiment/step6_reinvent_failure_summary.csv)]**
 
-| 오류 유형 | 실패 ID / 건수 | 근본 원인 | 해결 방법 | 발생 단계 | 영향 |
-|---|---|---|---|---|---|
-| invalid_smiles(RDKit 파싱 실패) | 15건(CHEMBL4298947 등) | 원본 SMILES가 RDKit으로 파싱 불가, 육플루오린화 인산염(F[PH](F)(F)(F)(F)F) 등 비표준 표기 포함 | Stage 1에서 status=ok 필터로 제외, 별도 파일에 기록 | Stage 1 | 초기 2,897,819건 중 15건 제거, 전체 흐름에 미미한 영향 |
-| embed_failed(RDKit 3D 컨포머 임베딩 실패) | CHEMBL2373953 1종 | GNINA 도킹 전 RDKit 3D 컨포머 생성 실패 | 도킹 대상에서 제외, Stage 7 완료 건수 29종으로 기록 | Stage 7 | 후보 30종 중 1종 도킹 불가, 3중 필터 통과 건수에는 영향 없음 |
-| 입체 충돌(Aff > 0 kcal/mol) | 10건(ChEMBL 상위 30종 도킹) | 생성된 분자의 포즈가 결합 포켓과 입체 충돌 | 도킹 결과 기록 및 3중 필터에서 자동 제외, 2차에서 Seed 다양화로 완화 | Stage 7 / 5.1절 | 1차 REINV_044 +15.25 kcal/mol은 5.1절 별도 내역, Stage 7 ChEMBL 도킹 10건과 구분 |
-| REINVENT4 1차 hERG 10/10 탈락 | 상위 10종 전원 | 3종 Seed 중 CHEMBL5314241(hERG 0.183) 파생에 QED 상위 10종 집중, hERG 경계 악화 | 2차에서 5종 전체 Seed로 184종 확장 + 184종 전수 ADMET-AI 사전 스크리닝 | 5.1절 | 1차 0/10에서 2차 60/184(32.6%) 엄격 ADMET 통과로 개선 |
-| 2XKW 교차 도킹 친화도 편차 | CHEMBL5314241(-5.24 kcal/mol) | 주 구조 5Y2O와 교차 구조 2XKW 간 포켓 배열 차이 | 교차 도킹 결과를 보조 지표로 해석, 주 구조 도킹과 분리하여 평가 | 4.2절 | CHEMBL5314241의 구조적 민감도 확인, 후보 우선순위 해석 시 고려 |
+| 오류·시행착오 항목 | 발생 단계 | 원인 진단 | 교훈 (Lesson Learned) | 적용 해결책 |
+|---|---|---|---|---|
+| invalid_smiles(RDKit 파싱 실패) | Stage 1 | 원본 SMILES가 RDKit으로 파싱 불가, 육플루오린화 인산염(F[PH](F)(F)(F)(F)F) 등 비표준 표기 포함 | 대규모 공개 화합물 DB에는 표준 유기화학 원자가 규칙을 벗어나는 무기·착염 SMILES가 소수 포함되므로 침묵 누락 대신 명시적 실패 분리가 필수임 | 15건 전원을 실패 기록으로 별도 보존하고 Stage 0 (2,897,819) = Stage 1 유효 (2,897,804) + 실패 (15) 수식이 항상 성립하도록 검증 게이트에 고정함 |
+| embed_failed(RDKit 3D 컨포머 임베딩 실패) | Stage 7 | GNINA 도킹 전 RDKit 3D 컨포머 생성 실패 | 2D 물성·그래프 통과 분자라도 3D 포켓 내 입체 적합성은 별개이며, 도킹 전처리 실패와 포즈 탐색 충돌을 구분해 기록해야 함 | 임베딩 실패 1종을 분리 기록하고 Vina Aff ≤ -6.0, CNN Pose Score ≥ 0.70, CNN Affinity ≥ 6.0의 3중 도킹 필터와 PDB 2XKW 교차 도킹을 결합해 최종 5종을 확정함 |
+| 입체 충돌(Aff > 0 kcal/mol) | Stage 7 / 5.1절 | 생성된 분자의 포즈가 결합 포켓과 입체 충돌 | 도킹 전처리 실패와 포즈 탐색 충돌을 구분해 기록해야 하며, 1차 REINVENT4 생성 분자의 입체 충돌은 ChEMBL 도킹과 별도 내역으로 관리 | 도킹 결과 기록 및 3중 필터에서 자동 제외, 2차에서 Seed 다양화로 완화. 1차 REINV_044 +15.25 kcal/mol은 5.1절 별도 내역, Stage 7 ChEMBL 도킹 10건과 구분 |
+| REINVENT4 1차 hERG 10/10 탈락 | 5.1절 | 3종 Seed 중 CHEMBL5314241(hERG 0.183) 파생에 QED 상위 10종 집중, hERG 경계 악화 | 약물 유사성(QED) 단일 기준 정렬은 부모 골격의 경계 독성 위험을 증폭시킬 수 있어 Seed 다양화와 ADMET 선스크리닝이 필수적임 | 2차에서 5종 전체 Seed로 184종 확장 + 184종 전수 ADMET-AI 사전 스크리닝. 1차 0/10에서 2차 60/184(32.6%) 엄격 ADMET 통과로 개선 |
+| 2XKW 교차 도킹 친화도 편차 | 4.2절 | 주 구조 5Y2O와 교차 구조 2XKW 간 포켓 배열 차이 | 교차 도킹 결과는 주 구조 도킹 결과를 독립적으로 입증하는 것이 아니라, 결합 친화도 추정의 구조적 강건성을 점검하는 보조 지표로 해석 | 교차 도킹 결과를 보조 지표로 해석, 주 구조 도킹과 분리하여 평가. CHEMBL5314241의 구조적 민감도 확인, 후보 우선순위 해석 시 고려 |
 
 표 7의 오류들은 대부분 필터 규칙과 데이터 전처리 단계에서 포착되었으며, 파이프라인의 최종 결론인 5종 우선 검토 후보와 2차 REINVENT4 60종 통과 결과에 결정적 영향을 주지 않았다. 다만 CHEMBL5314241의 2XKW 교차 도킹 친화도 약화와 1차 hERG 탈락은 후보 해석 시 구조적 민감도와 ADMET 경계 관리가 중요함을 보여준다.
 
@@ -222,12 +222,12 @@ REINVENT4 1차 탐색은 3종 Seed(CHEMBL5314241, CHEMBL358058, CHEMBL142221)로
 
 ## 7. 참고문헌 (References)
 
-1. Open Targets Platform. Type 2 Diabetes Mellitus (MONDO_0005148) and PPARG (ENSG00000132170) overall association evidence. https://platform.opentargets.org/disease/MONDO_0005148 (Association score documentation: https://platform-docs.opentargets.org/associations)
-2. UniProt Consortium. Peroxisome proliferator-activated receptor gamma (PPARG_HUMAN, P37231). https://www.uniprot.org/uniprotkb/P37231
-3. RCSB Protein Data Bank. Structure of PPARgamma LBD-pioglitazone complex (5Y2O, 1.801 Å) and Ligand binding domain of human PPAR-gamma in complex with pioglitazone (2XKW, 2.02 Å). https://www.rcsb.org/structure/5Y2O
-4. Zdrazil, B. et al. (2024). The ChEMBL Database in 2023: a drug discovery platform spanning multiple bioactivity data types and time periods. Nucleic Acids Research, 52(D1), D1180–D1192.
-5. Swanson, K. et al. (2024). ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries. Bioinformatics, 40(7), btae416.
-6. Li, M. et al. (2021). DGL-LifeSci: An Open-Source Toolkit for Deep Learning on Graphs in Life Science. ACS Omega, 6(41), 27233–27238.
-7. Ross, J. et al. (2022). Large-scale chemical language representations capture molecular structure and properties. Nature Machine Intelligence, 4, 1256–1264.
-8. McNutt, A. T. et al. (2021). GNINA 1.0: molecular docking with deep learning. Journal of Cheminformatics, 13, 43.
-9. Loeffler, H. H. et al. (2024). Reinvent 4: Modern AI–driven generative molecule design. Journal of Cheminformatics, 16, 20.
+1. Open Targets Platform. Type 2 Diabetes Mellitus (MONDO_0005148) and PPARG (ENSG00000132170) overall association evidence. https://platform.opentargets.org/disease/MONDO_0005148 (Association score documentation: https://platform-docs.opentargets.org/associations; Accessed 2026-12-04)
+2. UniProt Consortium. Peroxisome proliferator-activated receptor gamma (PPARG_HUMAN, P37231). https://www.uniprot.org/uniprotkb/P37231 (Accessed 2026-12-04)
+3. RCSB Protein Data Bank. Structure of PPARgamma LBD-pioglitazone complex (5Y2O, 1.801 Å) and Ligand binding domain of human PPAR-gamma in complex with pioglitazone (2XKW, 2.02 Å). https://www.rcsb.org/structure/5Y2O (Accessed 2026-12-04)
+4. Zdrazil, B. et al. (2024). The ChEMBL Database in 2023: a drug discovery platform spanning multiple bioactivity data types and time periods. Nucleic Acids Research, 52(D1), D1180–D1192. https://doi.org/10.1093/nar/gkad1004 (PMID:37933841)
+5. Swanson, K. et al. (2024). ADMET-AI: a machine learning ADMET platform for evaluation of large-scale chemical libraries. Bioinformatics, 40(7), btae416. https://doi.org/10.1093/bioinformatics/btae416 (PMID:38913862)
+6. Li, M. et al. (2021). DGL-LifeSci: An Open-Source Toolkit for Deep Learning on Graphs in Life Science. ACS Omega, 6(41), 27233–27238. https://doi.org/10.1021/acsomega.1c04017 (PMID:34693143)
+7. Ross, J. et al. (2022). Large-scale chemical language representations capture molecular structure and properties. Nature Machine Intelligence, 4, 1256–1264. https://doi.org/10.1038/s42256-022-00580-7
+8. McNutt, A. T. et al. (2021). GNINA 1.0: molecular docking with deep learning. Journal of Cheminformatics, 13, 43. https://doi.org/10.1186/s13321-021-00522-2 (PMID:34108002)
+9. Loeffler, H. H. et al. (2024). Reinvent 4: Modern AI–driven generative molecule design. Journal of Cheminformatics, 16, 20. https://doi.org/10.1186/s13321-024-00812-5 (PMID:38383444)

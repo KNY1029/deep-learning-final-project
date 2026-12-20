@@ -1,7 +1,21 @@
+from __future__ import annotations
+
+# --- UTF-8 console guard ---------------------------------------------------
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+# ---------------------------------------------------------------------------
+
 import os
+import shutil
 import sys
 import tempfile
 import subprocess
+from pathlib import Path
 import pandas as pd
 import numpy as np
 import matplotlib
@@ -15,16 +29,18 @@ from rdkit.Chem import Draw
 from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.Draw import rdMolDraw2D
 
-sys.stdout.reconfigure(encoding="utf-8")
-
-EXP_DIR = r"C:\Users\DS\NY\deep-learning\deep-learning-final-project\experiment"
+EXP_DIR = str(Path(__file__).resolve().parents[1] / "experiment")
 FIG_DIR = os.path.join(EXP_DIR, "figures")
 DOCK_DIR = os.path.join(EXP_DIR, "docking")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 CHROME_EXE = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-BROWSER_EXE = EDGE_EXE if os.path.exists(EDGE_EXE) else CHROME_EXE
+BROWSER_EXE = (
+    EDGE_EXE if os.path.exists(EDGE_EXE)
+    else CHROME_EXE if os.path.exists(CHROME_EXE)
+    else (shutil.which("msedge") or shutil.which("google-chrome") or shutil.which("chromium") or EDGE_EXE)
+)
 
 # Okabe-Ito colorblind-safe publication palette
 OI = {

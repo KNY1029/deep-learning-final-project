@@ -1,6 +1,23 @@
+from __future__ import annotations
+
+# --- UTF-8 console guard ---------------------------------------------------
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+# ---------------------------------------------------------------------------
+
+import argparse
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import re
+from pathlib import Path
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -8,12 +25,11 @@ from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-sys.stdout.reconfigure(encoding="utf-8")
-
-ROOT = r"C:\Users\DS\NY\deep-learning\deep-learning-final-project"
+ROOT = str(Path(__file__).resolve().parents[1])
 FIG_DIR = os.path.join(ROOT, "experiment", "figures")
-MD_PATH = os.path.join(ROOT, "report", "final_report_master.md")
+MD_PATH = os.path.join(ROOT, "report", "final_report_solar_pro4.md")
 DOCX_PATH = os.path.join(ROOT, "report", "final.docx")
+PDF_PATH = os.path.join(ROOT, "report", "final.pdf")
 
 # Datamining report/build_report.py exact academic palette & geometry
 HEADER_BG = "E8EAED"
@@ -25,7 +41,8 @@ H2_COLOR = RGBColor(0x2D, 0x37, 0x48)
 MUTED_GRAY = RGBColor(0x4B, 0x55, 0x63)
 
 PAGE_MARGIN = Inches(0.65)
-FIG_WIDTH = Inches(6.65)
+# Per-figure legibility-aware widths (all >= 4.2pt effective in-figure font floor per docs/08)
+FIG_WIDTH = Inches(6.22)
 FONT_KO = "Malgun Gothic"
 
 
@@ -273,15 +290,16 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
                 p_img.paragraph_format.space_before = Pt(4)
                 p_img.paragraph_format.space_after = Pt(0)
                 p_img.paragraph_format.keep_with_next = True
-                w_img = Inches(6.40) if "fig4_3d_docking_poses" in fname else FIG_WIDTH
+                w_img = Inches(6.10) if "fig4_3d_docking_poses" in fname else FIG_WIDTH
                 p_img.add_run().add_picture(fpath, width=w_img)
 
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_cap.paragraph_format.space_before = Pt(2)
                 p_cap.paragraph_format.space_after = Pt(5)
+                p_cap.paragraph_format.keep_together = True
                 r_cap = p_cap.add_run(caption)
-                set_run_font(r_cap, size_pt=8.8, italic=True, color=MUTED_GRAY)
+                set_run_font(r_cap, size_pt=8.6, italic=True, color=MUTED_GRAY)
             i += 1
             continue
 
@@ -327,24 +345,24 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
             p.paragraph_format.keep_with_next = True
             r = p.add_run(line[4:].strip())
             set_run_font(r, size_pt=10.8, bold=True, color=H2_COLOR)
-        # Candidate card / bullet (- )
+        # Candidate card / bullet (- ): flush left_indent=0 per docs/08 & datamining card standard
         elif line.startswith(("- ", "* ")):
             p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Inches(0.16)
-            p.paragraph_format.line_spacing = 1.12
+            p.paragraph_format.left_indent = Inches(0)
+            p.paragraph_format.line_spacing = 1.10
             p.paragraph_format.space_before = Pt(2)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_together = True
             add_formatted_runs(p, line[2:].strip(), size_pt=11.0)
-        # Numbered references (1. ...)
+        # Numbered references (1. ...): 0.20" hanging indent, 8.4pt per datamining Section 5.2
         elif re.match(r"^\d+\.\s+", line):
             p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Inches(0.22)
-            p.paragraph_format.first_line_indent = Inches(-0.22)
-            p.paragraph_format.line_spacing = 1.08
+            p.paragraph_format.left_indent = Inches(0.20)
+            p.paragraph_format.first_line_indent = Inches(-0.20)
+            p.paragraph_format.line_spacing = 1.05
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(2)
-            add_formatted_runs(p, line, size_pt=8.8, color=TEXT_DARK)
+            add_formatted_runs(p, line, size_pt=8.4, color=TEXT_DARK)
         # Body paragraph (11pt fixed)
         else:
             p = doc.add_paragraph()
@@ -359,5 +377,37 @@ def build_docx(md_path=MD_PATH, docx_path=DOCX_PATH):
     print(f"Saved refined academic DOCX -> {docx_path}")
 
 
+def export_pdf_via_word_com(docx_path: str = DOCX_PATH, pdf_path: str = PDF_PATH) -> bool:
+    src = Path(docx_path).resolve()
+    dst = Path(pdf_path).resolve()
+    code = (
+        "import pathlib, shutil, tempfile, win32com.client as w; "
+        f"src=pathlib.Path(r'{src}'); dst=pathlib.Path(r'{dst}'); "
+        "tmp=pathlib.Path(tempfile.gettempdir())/'dl_pdf_export_clean.docx'; shutil.copy2(src, tmp); "
+        "app=w.DispatchEx('Word.Application'); app.Visible=False; app.DisplayAlerts=0;\n"
+        "try:\n"
+        "    d=app.Documents.Open(str(tmp), ConfirmConversions=False, ReadOnly=True, AddToRecentFiles=False, NoEncodingDialog=True)\n"
+        "    d.ExportAsFixedFormat(str(dst), 17); d.Close(False)\n"
+        "finally:\n"
+        "    app.Quit(); tmp.unlink(missing_ok=True)"
+    )
+    try:
+        r = subprocess.run([sys.executable, "-c", code], timeout=35, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0 and dst.exists():
+            print(f"Exported fresh PDF -> {dst}")
+            return True
+    except Exception:
+        pass
+    return False
+
+
 if __name__ == "__main__":
-    build_docx()
+    ap = argparse.ArgumentParser(description="Compile Markdown manuscript to academic DOCX (and optional PDF).")
+    ap.add_argument("md_path", nargs="?", default=MD_PATH, help="Input Markdown manuscript (default: report/final_report_solar_pro4.md)")
+    ap.add_argument("docx_path", nargs="?", default=DOCX_PATH, help="Output DOCX path (default: report/final.docx)")
+    ap.add_argument("--export-pdf", action="store_true", help="Also export report/final.pdf via clean temp-copy Word COM")
+    args = ap.parse_args()
+    build_docx(args.md_path, args.docx_path)
+    if args.export_pdf:
+        pdf_out = str(Path(args.docx_path).with_suffix(".pdf"))
+        export_pdf_via_word_com(args.docx_path, pdf_out)

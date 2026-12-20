@@ -23,8 +23,9 @@ chunks/
 *.bin
 *.safetensors
 
-# OS / Editor
+# OS / Editor / Office temporary lock files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+~$*

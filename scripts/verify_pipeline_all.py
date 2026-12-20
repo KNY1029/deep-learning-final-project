@@ -5,14 +5,25 @@ from the saved intermediate CSVs. It does not rerun the end-to-end screening
 pipeline from raw ChEMBL data and is not an independent reproduction run.
 """
 
+from __future__ import annotations
+
+# --- UTF-8 console guard ---------------------------------------------------
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+# ---------------------------------------------------------------------------
+
 import os
 import sys
 import json
+from pathlib import Path
 import pandas as pd
 
-sys.stdout.reconfigure(encoding="utf-8")
-
-EXP_DIR = r"C:\Users\DS\NY\deep-learning\deep-learning-final-project\experiment"
+EXP_DIR = str(Path(__file__).resolve().parents[1] / "experiment")
 
 def main():
     checks = []
