@@ -156,9 +156,9 @@ def main() -> int:
     text = read_report_text(args.report)
     pmid_claims, doi_claims = load_verified_claims()
     found = extract(text)
-    print(f"[verify_citations] Extracted PMIDs={len(found['pmid'])}, DOIs={len(found['doi'])} (expected >=5 PMIDs, >=6 DOIs)")
+    print(f"[verify_citations] Extracted PMIDs={len(found['pmid'])}, DOIs={len(found['doi'])} (expected >=7 PMIDs, >=8 DOIs)")
 
-    if len(found["doi"]) < 6 or len(found["pmid"]) < 5:
+    if len(found["doi"]) < 8 or len(found["pmid"]) < 7:
         print(f"FAIL: Reference section is missing required DOIs/PMIDs (got PMID={len(found['pmid'])}, DOI={len(found['doi'])}).")
         return 1
 

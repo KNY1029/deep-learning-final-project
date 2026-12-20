@@ -78,5 +78,25 @@
     "doi": "10.1186/s13321-024-00812-5",
     "pmid": "38383444",
     "citation": "Loeffler, H. H. et al. (2024). Reinvent 4: Modern AI–driven generative molecule design. Journal of Cheminformatics, 16, 20. https://doi.org/10.1186/s13321-024-00812-5 (PMID:38383444)"
+  },
+  {
+    "id": 10,
+    "type": "paper",
+    "author": "Nesto",
+    "year": "2003",
+    "journal": "Circulation",
+    "doi": "10.1161/01.CIR.0000103683.99399.7E",
+    "pmid": "14662691",
+    "citation": "Nesto, R. W. et al. (2003). Thiazolidinedione use, fluid retention, and congestive heart failure: a consensus statement from the American Heart Association and American Diabetes Association. Circulation, 108(23), 2941–2948. https://doi.org/10.1161/01.CIR.0000103683.99399.7E (PMID:14662691)"
+  },
+  {
+    "id": 11,
+    "type": "paper",
+    "author": "Loke",
+    "year": "2009",
+    "journal": "CMAJ",
+    "doi": "10.1503/cmaj.080486",
+    "pmid": "19073651",
+    "citation": "Loke, Y. K., Singh, S., & Furberg, C. D. (2009). Long-term use of thiazolidinediones and fractures in type 2 diabetes: a meta-analysis. CMAJ, 180(1), 32–39. https://doi.org/10.1503/cmaj.080486 (PMID:19073651)"
   }
 ]

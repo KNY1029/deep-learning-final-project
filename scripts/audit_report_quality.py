@@ -364,7 +364,7 @@ def main() -> int:
          not bad_bold and len(cards_43) == 5 and len(cards_72) == 5,
          f"4.3_cards={len(cards_43)}, 7.2_cards={len(cards_72)}, issues={bad_bold[:4]}")
 
-    # Gate 08: Required section hierarchy (1..8 + concise noun-phrase subsections) & 9 numbered 8.4pt references
+    # Gate 08: Required section hierarchy (1..8 + concise noun-phrase subsections) & 11 numbered 8.4pt references
     headings = [p.text.strip() for p in paras if re.match(r"^[1-8](\.\d+)?\.\s+", p.text.strip())]
     req_secs = ["1. ", "2. ", "2.1.", "2.2.", "3. ", "3.1.", "3.2.", "4. ", "4.1.", "4.2.", "4.3.", "5. ", "5.1.", "5.2.", "6. ", "7. ", "7.1.", "7.2.", "8. "]
     missing_secs = [s for s in req_secs if not any(h.startswith(s) for h in headings)]
@@ -375,8 +375,8 @@ def main() -> int:
         (r.font.size is not None and 8.0 <= r.font.size.pt <= 8.6 and not r.bold)
         for p in ref_paras_objs for r in p.runs if r.text.strip()
     )
-    gate(8, "Required noun-phrase section hierarchy (1-8 & N.M.) and 9 numbered 8.4pt references",
-         not missing_secs and not clause_h and len(ref_paras) == 9 and ref_font_ok,
+    gate(8, "Required noun-phrase section hierarchy (1-8 & N.M.) and 11 numbered 8.4pt references",
+         not missing_secs and not clause_h and len(ref_paras) == 11 and ref_font_ok,
          f"missing={missing_secs}, clause_headings={clause_h}, refs={len(ref_paras)}, ref_font_ok={ref_font_ok}")
 
     # Gate 09: Exactly 7 Booktabs tables (<=6 cols, #E8EAED/#FFFFFF, tblHeader, hdrKeepNext, cantSplit, padding, <=8.5pt, Col0 bold only)
@@ -428,6 +428,8 @@ def main() -> int:
         "Ross et al., 2022",
         "McNutt et al., 2021",
         "Loeffler et al., 2024",
+        "Nesto et al., 2003",
+        "Loke et al., 2009",
     ]
     req_dbs = ["Open Targets", "P37231", "5Y2O"]
     missing_cites = [c for c in (req_author_year + req_dbs) if c not in body_before_refs]
@@ -553,10 +555,10 @@ def main() -> int:
 
     # Gate 20: Live/manifest bibliography & DOI/PMID verification (scripts/verify_citations.py)
     refs_text = "\n".join(ref_paras)
-    req_authors = ["Open Targets", "UniProt", "RCSB", "Zdrazil", "Swanson", "Li, M.", "Ross, J.", "McNutt", "Loeffler"]
+    req_authors = ["Open Targets", "UniProt", "RCSB", "Zdrazil", "Swanson", "Li, M.", "Ross, J.", "McNutt", "Loeffler", "Nesto", "Loke"]
     missing_refs = [a for a in req_authors if a not in refs_text]
     ok20_sub, out20 = run_subcheck(SCRIPTS_DIR / "verify_citations.py", "--report", str(REPORT_DOCX))
-    gate(20, "scripts/verify_citations.py PASS (all 9 authors + live DOI/PMID verification)",
+    gate(20, "scripts/verify_citations.py PASS (all 11 authors + live DOI/PMID verification)",
          (not missing_refs) and ok20_sub, f"missing_authors={missing_refs} | {out20}")
 
     # Gate 21: Manuscript-to-DOCX paragraph sync check (catches a DOCX that was never rebuilt from final_report_solar_pro4.md)

@@ -12,7 +12,7 @@ REINVENT4 Mol2Mol 샘플링을 통한 화학 공간 확장에서는 1차 3종 Se
 
 제2형 당뇨병(MONDO_0005148)에 대한 Open Targets 종합 연관 점수(overall association score) 상위 표적 중 소분자 표적 적합성과 리간드 결합 3D 구조 확보 가능성을 비교 기준으로 삼아 후보군을 구성하였다. 더 높은 순위의 KCNJ11(0.877)과 ABCC8(0.876)은 대형 막관통 이온 채널 복합체로, 본 프로젝트의 GNINA 소분자 도킹 워크플로우에 적합하지 않아 비교군에서 제외하였다. 이후 소분자 표적 적합성과 리간드 결합 3D 구조 확보 기준을 충족하는 상위 두 표적인 GCK(0.868, 3위)와 PPARG(0.861, 4위)를 비교군으로 설정하였다.
 
-Open Targets 종합 연관 점수 0.861(PPARG)과 0.868(GCK)은 유전학·약물·문헌 등 다중 근거를 통합한 연관도 지표이다. 해당 점수와 순위는 2026-12-04 Open Targets 선택 기록이며, 원 API 응답은 보존되지 않았다. GCK의 종합 연관 점수 0.868이 PPARG의 0.861보다 수치상 근소하게 높으나, PPARG는 임상 승인된 양성 대조군 약물(Pioglitazone, Rosiglitazone)이 존재하고 공결정 리간드가 포함된 고해상도 3D 구조(PDB 5Y2O)가 확보되어 도킹 검증의 직접 기준점을 제공할 수 있다는 점에서 최종 표적으로 선정하였다. GCK의 인간 야생형 리간드 결합 구조는 PDB 1V4S로 존재하나, 동일 조건에서 GCK 구조·ChEMBL 활성 데이터·승인 약물 수를 집계하지 않아 표 1의 GCK 관련 비교 항목은 미집계 상태로 둔다. 기존 TZD 계열 PPARG 작용제는 체액 저류·골절 위험 등 부작용 프로필이 알려져 있어, 본 프로젝트는 비-TZD 계열 골격의 신규 후보 탐색을 목표로 한다.
+Open Targets 종합 연관 점수 0.861(PPARG)과 0.868(GCK)은 유전학·약물·문헌 등 다중 근거를 통합한 연관도 지표이다. 해당 점수와 순위는 2026-12-04 Open Targets 선택 기록이며, 원 API 응답은 보존되지 않았다. GCK의 종합 연관 점수 0.868이 PPARG의 0.861보다 수치상 근소하게 높으나, PPARG는 임상 승인된 양성 대조군 약물(Pioglitazone, Rosiglitazone)이 존재하고 공결정 리간드가 포함된 고해상도 3D 구조(PDB 5Y2O)가 확보되어 도킹 검증의 직접 기준점을 제공할 수 있다는 점에서 최종 표적으로 선정하였다. GCK의 인간 야생형 리간드 결합 구조는 PDB 1V4S로 존재하나, 동일 조건에서 GCK 구조·ChEMBL 활성 데이터·승인 약물 수를 집계하지 않아 표 1의 GCK 관련 비교 항목은 미집계 상태로 둔다. 기존 TZD 계열 PPARG 작용제는 체액 저류·울혈성 심부전 위험(Nesto et al., 2003)과 골절 위험 증가(Loke et al., 2009) 등 부작용 프로필이 알려져 있어, 본 프로젝트는 비-TZD 계열 골격의 신규 후보 탐색을 목표로 한다.
 
 [TABLE_TITLE: 표 1. Open Targets 기반 제2형 당뇨병 저분자 후보 표적 비교]
 | 비교 항목 | PPARG | GCK |
@@ -230,3 +230,5 @@ REINVENT4는 시퀀스 기반 생성 사전학습 모델(Mol2Mol 유사도 샘�
 7. Ross, J. et al. (2022). Large-scale chemical language representations capture molecular structure and properties. Nature Machine Intelligence, 4, 1256–1264. https://doi.org/10.1038/s42256-022-00580-7
 8. McNutt, A. T. et al. (2021). GNINA 1.0: molecular docking with deep learning. Journal of Cheminformatics, 13, 43. https://doi.org/10.1186/s13321-021-00522-2 (PMID:34108002)
 9. Loeffler, H. H. et al. (2024). Reinvent 4: Modern AI–driven generative molecule design. Journal of Cheminformatics, 16, 20. https://doi.org/10.1186/s13321-024-00812-5 (PMID:38383444)
+10. Nesto, R. W. et al. (2003). Thiazolidinedione use, fluid retention, and congestive heart failure: a consensus statement from the American Heart Association and American Diabetes Association. Circulation, 108(23), 2941–2948. https://doi.org/10.1161/01.CIR.0000103683.99399.7E (PMID:14662691)
+11. Loke, Y. K., Singh, S., & Furberg, C. D. (2009). Long-term use of thiazolidinediones and fractures in type 2 diabetes: a meta-analysis. CMAJ, 180(1), 32–39. https://doi.org/10.1503/cmaj.080486 (PMID:19073651)
