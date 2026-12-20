@@ -500,7 +500,7 @@ def main() -> int:
     if "그래디언트 부스팅" in all_text:
         fact_issues.append("ADMET_AI_mislabeled_as_gradient_boosting(must_be_Chemprop_DMPNN_MLP)")
     if "단순 사이클로헥센" in all_text or "simple cyclohexene" in all_text.lower():
-        fact_issues.append("CHEMBL1077087_mislabeled_as_simple_cyclohexene(is_bicyclic_octahydronaphthalene_decalin)")
+        fact_issues.append("CHEMBL1077087_mislabeled_as_simple_cyclohexene(is_hexahydronaphthalene)")
     if re.search(r"EFO\s*ID[^.\n]{0,25}MONDO_", all_text, re.I) or "질병 식별자 (MONDO ID))" in all_text:
         fact_issues.append("MONDO_0005148_mislabeled_or_placeholder")
     if "플루오린화 황" in all_text or "P[PH](F)" in all_text:

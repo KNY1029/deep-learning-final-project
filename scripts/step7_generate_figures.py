@@ -115,7 +115,7 @@ def make_fig1_funnel():
         (6.85, "#E0F2FE", OI["blue"], "2. ChEMBL 37 + ADMET-AI + Murcko Scaffold", f"Chemprop/MLP ADMET ({c_vals[0]/1e6:.2f}M -> {c_vals[4]:,}) -> {n_scaf} Scaffolds ({c_vals[5]} Reps)"),
         (5.15, "#FEF3C7", OI["orange"], "3. Multi-Model Rank Consensus (No Raw Sum)", f"Tox21 GNN x3 (GCN, GAT, AttentiveFP) + IBM MoLFormer-XL -> Top {c_vals[6]}"),
         (3.45, "#DCFCE7", OI["green"], "4. GNINA v1.3.3 GPU 3D CNN Docking", f"5Y2O Redocking ({rms_pio:.2f} Å) & Triple Filter + 2XKW Cross-Docking -> Final {n_final5}"),
-        (1.55, "#FCE7F3", OI["purple"], "5. REINVENT4 Mol2Mol Circular Expansion", f"R1 Diagnosis ({n_r1_pass}/{len(r1_df)} hERG) -> R2 5-Seed {len(r2_all)} Gen ({n_r2_pass} Pass) -> Full Cycle"),
+        (1.55, "#FCE7F3", OI["purple"], "5. REINVENT4 Mol2Mol Expansion + Selected-10 Evaluation", f"R1 ({n_r1_pass}/{len(r1_df)} hERG) -> R2 {len(r2_all)} ADMET ({n_r2_pass} Pass) -> QED Top 10: Docking + GNN/MF"),
     ]
     for y, bg, ec, title, sub in boxes:
         rect = FancyBboxPatch((0.35, y - 0.62), 9.3, 1.22, boxstyle="round,pad=0.12,rounding_size=0.22",
@@ -857,7 +857,7 @@ def make_fig10_parent_derivative():
     ax_b.set_xticklabels(metrics_lbl, fontsize=9.0, fontweight="bold")
     ax_b.set_ylim(-0.65, 1.35)
     ax_b.set_ylabel("Metric Change (Derivative - Parent; >0 Improved)", fontweight="bold", fontsize=8.1)
-    ax_b.set_title("(b) Full-Pipeline Metric Shift (Derivative vs. Parent)", fontweight="bold", fontsize=9.4)
+    ax_b.set_title("(b) Selected-Derivative Metrics vs. Parent", fontweight="bold", fontsize=9.4)
     ax_b.legend(loc="upper right", fontsize=7.3, frameon=True, facecolor="white")
     ax_b.grid(axis="y", linestyle="--", alpha=0.35)
     despine(ax_b)

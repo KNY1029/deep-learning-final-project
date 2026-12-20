@@ -1,7 +1,7 @@
 # Deep Learning Final Project — 제2형 당뇨병(PPARG) 다단계 딥러닝 가상 스크리닝 및 화학 공간 확장
 
 **AI딥러닝 기초 (2026-2)** 기말 프로젝트 최종 제출 저장소입니다.  
-ChEMBL 37 대규모 화합물 라이브러리(`2,897,819`개)에서 **제2형 당뇨병(`MONDO_0005148`) 표적 단백질 `PPARG` (`UniProt P37231`; 주 구조 `PDB 5Y2O` `1.801 Å`, 교차 검증 구조 `PDB 2XKW` `2.02 Å`)**에 대해 **선별·평가 6개 모델과 생성 1개 모델(총 7개)**(`ADMET-AI` → `Tox21 GNN 3종: GCN/GAT/AttentiveFP` + `IBM MoLFormer-XL` 백분위 합의 → `GNINA v1.3.3` GPU 3D 도킹·교차 검증 → `REINVENT4 Mol2Mol` 확장 및 풀 파이프라인 순환 검증)을 적용한 재현 가능한 연구 산출물과 `Solar Pro 4` 보고서 작성 스킬을 관리합니다.
+ChEMBL 37 대규모 화합물 라이브러리(`2,897,819`개)에서 **제2형 당뇨병(`MONDO_0005148`) 표적 단백질 `PPARG` (`UniProt P37231`; 주 구조 `PDB 5Y2O` `1.801 Å`, 교차 검증 구조 `PDB 2XKW` `2.02 Å`)**에 대해 **선별·평가 6개 모델과 생성 1개 모델(총 7개)**(`ADMET-AI` → `Tox21 GNN 3종: GCN/GAT/AttentiveFP` + `IBM MoLFormer-XL` 백분위 합의 → `GNINA v1.3.3` GPU 3D 도킹·교차 검증 → `REINVENT4 Mol2Mol` 확장 및 선별된 10종의 추가 모델 평가)을 적용한 재현 가능한 연구 산출물과 `Solar Pro 4` 보고서 작성 스킬을 관리합니다.
 
 ---
 
@@ -41,6 +41,8 @@ python scripts/verify_report_semantics.py
 ```
 
 외부 검토에서 확인한 구조·예측값·도킹 통과 수·본문–그림 해석 오류의 근거와 수정 내역은 [`docs/external_review_corrections.md`](docs/external_review_corrections.md)에 기록했습니다. Gate 16은 `verify_report_semantics.py`를 실행해 도킹 재평가 완료와 필터 통과를 구분하고, 저장된 SMILES·CSV·도킹 포즈에서 재계산한 근거와 보고서 서술을 대조합니다.
+
+두 번째 독립 검토에서 확인한 CHEMBL1077087의 불포화 골격명, 실제 LogP 범위, 생성물 후속 평가 범위 및 2XKW 기준 유지 2/5 결과는 [`docs/independent_review_round2_corrections.md`](docs/independent_review_round2_corrections.md)에 정리했습니다. 표적 간 데이터 규모의 상대 우열을 입증하지 않은 점과 과거 Open Targets 원 API 응답 미보존 한계도 제출본에 명시했습니다.
 
 ---
 

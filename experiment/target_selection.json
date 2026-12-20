@@ -79,8 +79,20 @@
     "symbol": "GCK",
     "ensembl_id": "ENSG00000106633",
     "open_targets_score": 0.868,
-    "reason_not_selected": "Fewer approved positive-control drugs and smaller ChEMBL activity dataset compared to PPARG",
+    "reason_not_selected": "PPARG was selected for this workflow using pioglitazone/rosiglitazone controls and the 5Y2O co-crystal; no matched PDB/ChEMBL/approved-control count comparison was performed.",
     "uniprot_id": "P35557",
-    "uniprot_url": "https://www.uniprot.org/uniprotkb/P35557"
+    "uniprot_url": "https://www.uniprot.org/uniprotkb/P35557",
+    "ligand_bound_structure_example": {
+      "pdb_id": "1V4S",
+      "url": "https://www.rcsb.org/structure/1V4S",
+      "organism": "Homo sapiens",
+      "mutation_count": 0
+    }
+  },
+  "evidence_limitations": {
+    "historical_open_targets_record_date": "2026-12-04",
+    "historical_open_targets_raw_response_preserved": false,
+    "matched_target_data_count_comparison_performed": false,
+    "note": "Scores/ranks are retained historical selection records, not a newly verified API response. GCK ligand-bound structures exist; relative data scarcity was not established."
   }
 }

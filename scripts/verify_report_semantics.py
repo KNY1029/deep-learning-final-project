@@ -26,6 +26,12 @@ def recompute_evidence() -> dict:
     candidates = pd.read_csv(EXP / "step5_final_priority_candidates.csv")
     final = candidates.loc[candidates["pass_docking_filter"]].copy()
     generated = pd.read_csv(EXP / "step6_reinvent_full_pipeline_top10.csv")
+    cross = pd.read_csv(EXP / "step5_cross_docking_2xkw.csv")
+    cross = cross.loc[cross["chembl_id"].isin(final["chembl_id"])].copy()
+    cross_pass = ((cross["status_2xkw"] == "ok") & (cross["aff_2xkw_kcal"] <= -6)
+                  & (cross["cnn_score_2xkw"] >= .7) & (cross["cnn_aff_2xkw"] >= 6))
+    stage4 = pd.read_csv(EXP / "step3_admet_passed.csv")
+    reps = pd.read_csv(EXP / "step3_scaffold_representatives.csv")
     triple = ((generated["docking_status"] == "ok")
               & (generated["gnina_affinity_kcal"] <= -6.0)
               & (generated["gnina_cnn_pose_score"] >= .70)
@@ -40,6 +46,9 @@ def recompute_evidence() -> dict:
             "murcko_heavy_atoms": MurckoScaffold.GetScaffoldForMol(mol).GetNumHeavyAtoms(),
             "carboxylic_acid": mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[O;H1]")),
             "cyclohexanone": mol.HasSubstructMatch(Chem.MolFromSmarts("O=C1CCCCC1")),
+            "ring_carbon_double_bonds": sum(b.IsInRing() and b.GetBondType() == Chem.BondType.DOUBLE
+                                             and b.GetBeginAtom().GetAtomicNum() == 6
+                                             and b.GetEndAtom().GetAtomicNum() == 6 for b in mol.GetBonds()),
         }
     left = Chem.MolFromSmiles(structures["CHEMBL358058"]["smiles"])
     right = Chem.MolFromSmiles(structures["CHEMBL142221"]["smiles"])
@@ -69,7 +78,18 @@ def recompute_evidence() -> dict:
         contacts[cid] = {k: round(v, 3) for k, v in distances.items()}
     return {
         "source_files": ["step5_final_priority_candidates.csv", "step6_reinvent_full_pipeline_top10.csv",
-                         "step4_merged_927.csv", "docking/receptor_5Y2O_A.pdb", "docking/poses/*_docked.sdf"],
+                         "step4_merged_927.csv", "step5_cross_docking_2xkw.csv", "step3_admet_passed.csv",
+                         "step3_scaffold_representatives.csv", "docking/receptor_5Y2O_A.pdb", "docking/poses/*_docked.sdf"],
+        "cross_docking_2xkw": {"count": len(cross), "triple_pass": int(cross_pass.sum()),
+                               "pass_ids": cross.loc[cross_pass, "chembl_id"].tolist(),
+                               "fail_rows": cross.loc[~cross_pass].to_dict(orient="records"),
+                               "scope": "Post-selection sensitivity analysis; 5Y2O selected the five candidates. Only 2/5 retain all three cutoffs on 2XKW."},
+        "logp_ranges": {"stage4_min": float(stage4["logP"].min()), "stage4_max": float(stage4["logP"].max()),
+                        "representative_min": float(reps["logP"].min()), "representative_max": float(reps["logP"].max()),
+                        "stage4_outside_0_4": int(((stage4["logP"] < 0) | (stage4["logP"] > 4)).sum())},
+        "CHEMBL1077087_name": "hexahydronaphthalene carboxylic acid",
+        "CHEMBL1077087_name_source": "https://pubchem.ncbi.nlm.nih.gov/compound/45380212",
+        "reevaluation_scope": "184 ADMET evaluations; 60 pass; only QED top 10 receive GNINA docking and GNN/MoLFormer scores; no regenerated 927-reference percentile Consensus selection.",
         "model_accounting": {
             "screening_evaluation": ["ADMET-AI", "GCN", "GAT", "AttentiveFP", "MoLFormer-XL", "GNINA"],
             "generation": ["REINVENT4 Mol2Mol"], "screening_count": 6, "generation_count": 1, "total": 7,
@@ -107,6 +127,14 @@ def check_interpretations(paragraphs: list[str], cells: list[str], evidence: dic
     text = "\n".join(paragraphs + cells)
     errors = []
     for p in paragraphs:
+        if re.search(r"octahydronaphthalene|decalin", p, re.I):
+            errors.append("CHEMBL1077087_unsaturation_misnamed_use_hexahydronaphthalene")
+        if "LogP 0~4 범위에 분포" in p:
+            errors.append("LogP_range_omits_negative_and_above_4_values")
+        if "풀 파이프라인" in p or "전수 재적용" in p:
+            errors.append("generated_molecule_reevaluation_scope_needs_explicit_top10_limit")
+        if "결합 예측의 내부 정합성을 확보" in p:
+            errors.append("cross_docking_support_overstated")
         if p.startswith(("CHEMBL358058", "CHEMBL142221")) and re.search(r"decalin|carboxylic acid", p, re.I):
             errors.append("enantiomer_card_has_wrong_acid_or_decalin_scaffold")
         if p.startswith("CHEMBL358058") and "독성 프로필이 최종 5종 중 가장 낮다" in p:
@@ -131,6 +159,18 @@ def check_interpretations(paragraphs: list[str], cells: list[str], evidence: dic
         errors.append("ambiguous_architecture_count")
     if "비-TZD 영문 골격" in text:
         errors.append("editorial_word_in_scaffold_description")
+    if "풀 파이프라인" in text or "전수 재적용" in text:
+        errors.append("table_or_caption_reevaluation_scope_overstated")
+    if "두 결정 구조 결합 일관성 확인 최종 5종" in text:
+        errors.append("cross_docking_not_a_joint_five_candidate_selection")
+    if not any("2XKW" in p and re.search(r"2\s*/\s*5", p) for p in paragraphs):
+        errors.append("missing_explicit_2XKW_triple_filter_2_of_5")
+    if not any(all(term in p for term in ("CPU", "GPU", "927", "30")) for p in paragraphs):
+        errors.append("missing_recorded_CPU_GPU_settings_and_927_to_30_compute_scope_no_hardware_invention")
+    if not any("Open Targets" in p and ("원 응답" in p or "원 API 응답" in p) for p in paragraphs):
+        errors.append("missing_historical_OpenTargets_raw_response_not_preserved_limitation")
+    if any(c.strip() in {"제한적", "상대적으로 작음", "큼", "적음"} for c in cells):
+        errors.append("unquantified_target_comparison")
     if any(c.strip() == "전원 통과" for c in cells):
         errors.append("unqualified_all_pass_table_cell")
     if not re.search(r"(?:3중\s*도킹\s*필터|도킹\s*3중\s*필터)[^\n]{0,35}5\s*/\s*10", text):

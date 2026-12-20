@@ -189,6 +189,12 @@ def add_booktabs_table(doc, tbl_lines):
     col_weights = [est_width(c) for c in range(ncols)]
     total_w = sum(col_weights)
     col_widths = [Inches(7.20 * (w / total_w)) for w in col_weights]
+    # Keep the generated-molecule IDs intact at the existing table font size.
+    if ncols == 6 and rows[0][0].strip() == "신규 생성 ID":
+        remaining = sum(col_weights[1:])
+        col_widths = [Inches(.92)] + [Inches((7.20 - .92) * w / remaining) for w in col_weights[1:]]
+        for column, width in zip(table.columns, col_widths):
+            column.width = width
 
     table.autofit = False
     layout = OxmlElement("w:tblLayout")

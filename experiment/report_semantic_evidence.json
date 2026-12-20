@@ -3,9 +3,57 @@
     "step5_final_priority_candidates.csv",
     "step6_reinvent_full_pipeline_top10.csv",
     "step4_merged_927.csv",
+    "step5_cross_docking_2xkw.csv",
+    "step3_admet_passed.csv",
+    "step3_scaffold_representatives.csv",
     "docking/receptor_5Y2O_A.pdb",
     "docking/poses/*_docked.sdf"
   ],
+  "cross_docking_2xkw": {
+    "count": 5,
+    "triple_pass": 2,
+    "pass_ids": [
+      "CHEMBL358058",
+      "CHEMBL142221"
+    ],
+    "fail_rows": [
+      {
+        "chembl_id": "CHEMBL5314241",
+        "status_2xkw": "ok",
+        "aff_2xkw_kcal": -5.24,
+        "cnn_score_2xkw": 0.7874,
+        "cnn_aff_2xkw": 6.635,
+        "elapsed_s": 5.14
+      },
+      {
+        "chembl_id": "CHEMBL184599",
+        "status_2xkw": "ok",
+        "aff_2xkw_kcal": -6.75,
+        "cnn_score_2xkw": 0.6202,
+        "cnn_aff_2xkw": 6.059,
+        "elapsed_s": 4.27
+      },
+      {
+        "chembl_id": "CHEMBL1077087",
+        "status_2xkw": "ok",
+        "aff_2xkw_kcal": -6.51,
+        "cnn_score_2xkw": 0.797,
+        "cnn_aff_2xkw": 5.292,
+        "elapsed_s": 3.6
+      }
+    ],
+    "scope": "Post-selection sensitivity analysis; 5Y2O selected the five candidates. Only 2/5 retain all three cutoffs on 2XKW."
+  },
+  "logp_ranges": {
+    "stage4_min": -1.8060999999999967,
+    "stage4_max": 4.382000000000003,
+    "representative_min": -1.8060999999999967,
+    "representative_max": 4.382000000000003,
+    "stage4_outside_0_4": 112
+  },
+  "CHEMBL1077087_name": "hexahydronaphthalene carboxylic acid",
+  "CHEMBL1077087_name_source": "https://pubchem.ncbi.nlm.nih.gov/compound/45380212",
+  "reevaluation_scope": "184 ADMET evaluations; 60 pass; only QED top 10 receive GNINA docking and GNN/MoLFormer scores; no regenerated 927-reference percentile Consensus selection.",
   "model_accounting": {
     "screening_evaluation": [
       "ADMET-AI",
@@ -56,31 +104,36 @@
       "smiles": "COc1cnc(CN2CC3CN(C4CCCC4)CC3(C(=O)O)C2)cc1O",
       "murcko_heavy_atoms": 20,
       "carboxylic_acid": true,
-      "cyclohexanone": false
+      "cyclohexanone": false,
+      "ring_carbon_double_bonds": 0
     },
     "CHEMBL358058": {
       "smiles": "C=C[C@]1(O)C[C@@H]2C[C@H]1[C@H]1CC(=C3CCC(=O)CC3)C[C@@H]21",
       "murcko_heavy_atoms": 17,
       "carboxylic_acid": false,
-      "cyclohexanone": true
+      "cyclohexanone": true,
+      "ring_carbon_double_bonds": 0
     },
     "CHEMBL142221": {
       "smiles": "C=C[C@@]1(O)C[C@H]2C[C@@H]1[C@@H]1CC(=C3CCC(=O)CC3)C[C@H]21",
       "murcko_heavy_atoms": 17,
       "carboxylic_acid": false,
-      "cyclohexanone": true
+      "cyclohexanone": true,
+      "ring_carbon_double_bonds": 0
     },
     "CHEMBL184599": {
       "smiles": "N#CC1CC=NN1C(=O)CNC12CC3CC(CC(O)(C3)C1)C2",
       "murcko_heavy_atoms": 19,
       "carboxylic_acid": false,
-      "cyclohexanone": false
+      "cyclohexanone": false,
+      "ring_carbon_double_bonds": 0
     },
     "CHEMBL1077087": {
       "smiles": "CC1=C[C@@H]2[C@@H](C(C)CO)CC=C(C(=O)O)[C@@H]2CC1",
       "murcko_heavy_atoms": 10,
       "carboxylic_acid": true,
-      "cyclohexanone": false
+      "cyclohexanone": false,
+      "ring_carbon_double_bonds": 2
     }
   },
   "enantiomer_pair_confirmed": true,
