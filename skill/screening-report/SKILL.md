@@ -103,9 +103,10 @@ context_window: max
 
 # 3. 통제 용어, 금지 표현 및 문체 위생 규칙 (Controlled Terminology & Prose Hygiene)
 - **일관된 표준 용어**: `종합 연관 점수(overall association score)`, `거울상 입체이성질체 쌍(enantiomeric pair)`, `cyanopyrazoline-hydroxyadamantane`, `methoxy-hydroxypyridine`, `bicyclic diamine carboxylic acid`, `hexahydronaphthalene carboxylic acid`, `백분위 순위 기반 Consensus`, `3중 도킹 필터`, `강체(rigid-body) 수용체 도킹`, `모델 예측 기준 우선 검토 후보`, `후속 검토 제안`.
+- **금지어는 부정·인용·비교 문맥을 포함해 어떤 문맥에서도 본문에 한 글자도 등장시키지 않는다**: 예를 들어 "`imidazoline`이나 한글 음차로 표기하지 않는다"처럼 금지어를 부정문으로 쓰는 것도 금지다. 금지어를 언급·암시하는 문장 없이 아래 권장 표기로 바로 쓴다.
 - **절대 금지 표현 (Gate 05–06 강제 차단)**:
   - 과장·단정 수식어: `100%`, `완벽한`, `순수한`, `입증된`, `확정된`, `역대급`, `성공적으로`, `대폭`
-  - 어색한 표현·비학술 용어·한글 골격 음차: `불구하고`, `구조가 두드러진다`, `엄격 7종`, `엄격 ADMET`, `교훈`, `Lesson Learned`, `향후 계획`, `검토 계획`, `검증 계획`, `시아노피라졸린`, `하이드록시아다만탄`, `메톡시-하이드록시피리딘`, `바이사이클릭`, `옥타하이드로나프탈렌`, `데칼린계`
+  - 어색한 표현·비학술 용어·한글 골격 음차: `불구하고`, `구조가 두드러진다`, `엄격 7종`, `엄격 ADMET`, `교훈`, `Lesson Learned`, `향후 계획`, `검토 계획`, `검증 계획`, `시아노피라졸린`, `하이드록시아다만탄`, `메톡시-하이드록시피리딘`, `바이사이클릭`, `옥타하이드로나프탈렌`, `데칼린계`, **`imidazoline`**, **`simple cyclohexene`**, **`decalin`**, **`그래디언트 부스팅`**, **`그래디언트 부스팅으로 기술`** — 위 금지 명칭·기술·음차는 쓰지 말고, 골격명은 아래 표준 용어·영문 화학명(`cyanopyrazoline-hydroxyadamantane`, `hexahydronaphthalene carboxylic acid`, `methoxy-hydroxypyridine`/`bicyclic diamine carboxylic acid`, cyclohexanone·bridged tricyclic alcohol·exocyclic alkene·vinyl 치환기·17중원자 Murcko 코어·거울상 입체이성질체 쌍)으로, ADMET-AI 아키텍처는 "`Chemprop 방향성 메시지 전달 신경망(D-MPNN) + RDKit 기술자 결합 MLP`"로, Tox21 GNN은 "`그래프 신경망(GCN·GAT·AttentiveFP)`"으로만 기술한다. 후보·한계 카드에서도 금지어를 어떤 문맥에서도 등장시키지 않는다.
   - 수업·평가 메타 발언: `수업 예시`, `과제 배점`, `수업자료에서`, `제출 규격상`
   - 프롬프트·생성기 누수 및 대괄호 인용 태그: 본문·캡션·표 내 `[1]`, `[5][7]` 등 **대괄호 숫자 인용 태그 전면 금지**(논문만 `(저자, 연도)` 괄호 표기), 원시 색상 헥스 코드(`#0072B2`, `#E8EAED` 등), `matplotlib` 파라미터(`alpha = 0.4` 등), 제작 변명("글자가 좁아 생략함"), 캡션 끝 `Source:` 꼬리말, 인라인 화살표(`->`, `→` — 표 셀 포함 전면 금지)
   - File-path policy: do not expose repository paths or filenames in prose, figure captions, table titles, or table cells. Keep source provenance in internal working notes.
