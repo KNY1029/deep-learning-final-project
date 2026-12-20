@@ -30,7 +30,7 @@
     "ligand_name": "(5S)-5-[[4-[2-(5-ethylpyridin-2-yl)ethoxy]phenyl]methyl]-1,3-thiazolidine-2,4-dione",
     "ligand_common_name": "(S)-Pioglitazone",
     "pocket_center_chain_a": {
-      "x": -48.350,
+      "x": -48.35,
       "y": -2.169,
       "z": 78.208
     },
@@ -79,6 +79,8 @@
     "symbol": "GCK",
     "ensembl_id": "ENSG00000106633",
     "open_targets_score": 0.868,
-    "reason_not_selected": "Fewer approved positive-control drugs and smaller ChEMBL activity dataset compared to PPARG"
+    "reason_not_selected": "Fewer approved positive-control drugs and smaller ChEMBL activity dataset compared to PPARG",
+    "uniprot_id": "P35557",
+    "uniprot_url": "https://www.uniprot.org/uniprotkb/P35557"
   }
 }

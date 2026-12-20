@@ -123,6 +123,18 @@ def main():
         record("Saved Final Priority Table Integrity Check", False,
                f"missing read-only input: {out_final}")
 
+    # Re-evaluation completion is distinct from passing the original docking filter.
+    r2 = pd.read_csv(os.path.join(EXP_DIR, "step6_reinvent_full_pipeline_top10.csv"))
+    admet = (r2["ro5_pass"] & (r2["QED"] >= .6) & (r2["HIA_Hou"] >= .9)
+             & (r2["Bioavailability_Ma"] >= .7) & (r2["Solubility_AqSolDB"] >= -4)
+             & (r2[["DILI", "hERG", "AMES", "ClinTox"]] <= .2).all(axis=1))
+    triple = ((r2["docking_status"] == "ok") & (r2["gnina_affinity_kcal"] <= -6)
+              & (r2["gnina_cnn_pose_score"] >= .7) & (r2["gnina_cnn_affinity"] >= 6))
+    record("REINVENT round 2 ADMET versus completion versus triple docking",
+           len(r2) == 10 and admet.all() and (admet == r2["pass_admet_filter"]).all()
+           and (r2["docking_status"] == "ok").all() and int(triple.sum()) == 5,
+           f"ADMET {int(admet.sum())}/{len(r2)}, completed {(r2['docking_status']=='ok').sum()}/{len(r2)}, triple docking {int(triple.sum())}/{len(r2)}")
+
     # Print passed candidates
     print("\n=== FINAL PRIORITY CANDIDATES (Strict Docking Filter Passed) ===")
     cols = ["chembl_id", "gnina_affinity_kcal", "gnina_cnn_pose_score", "gnina_cnn_affinity", "QED", "DILI", "hERG", "molformer_cos_max_ctrl"]

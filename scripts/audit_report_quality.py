@@ -100,6 +100,10 @@ def run_subcheck(script_path: Path, *args: str) -> tuple[bool, str]:
         errors="replace",
     )
     out = ((r.stdout or "") + (r.stderr or "")).strip()
+    if r.returncode != 0:
+        salient = [line.strip() for line in out.splitlines() if "FAIL" in line or "Error" in line]
+        if salient:
+            return False, " | ".join(salient[-12:])
     tail = " | ".join(line.strip() for line in out.splitlines()[-3:] if line.strip())
     return r.returncode == 0, tail
 
@@ -526,6 +530,9 @@ def main() -> int:
     missing_terms = [tm for tm in req_terms if tm not in all_text]
     if missing_terms:
         fact_issues.append(f"missing_key_terms:{missing_terms}")
+    ok_semantics, out_semantics = run_subcheck(SCRIPTS_DIR / "verify_report_semantics.py")
+    if not ok_semantics:
+        fact_issues.append("external_review_semantics:" + out_semantics[-2200:])
     gate(16, "Scientific fact, model architecture, scaffold accuracy & key-term gate",
          not fact_issues, f"issues={fact_issues}")
 

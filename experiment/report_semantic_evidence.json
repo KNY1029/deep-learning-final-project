@@ -1,0 +1,194 @@
+{
+  "source_files": [
+    "step5_final_priority_candidates.csv",
+    "step6_reinvent_full_pipeline_top10.csv",
+    "step4_merged_927.csv",
+    "docking/receptor_5Y2O_A.pdb",
+    "docking/poses/*_docked.sdf"
+  ],
+  "model_accounting": {
+    "screening_evaluation": [
+      "ADMET-AI",
+      "GCN",
+      "GAT",
+      "AttentiveFP",
+      "MoLFormer-XL",
+      "GNINA"
+    ],
+    "generation": [
+      "REINVENT4 Mol2Mol"
+    ],
+    "screening_count": 6,
+    "generation_count": 1,
+    "total": 7,
+    "note": "Do not assert an arbitrary count of architecture families; describe each architecture separately."
+  },
+  "round2_top10": {
+    "count": 10,
+    "admet_pass": 10,
+    "docking_completed": 10,
+    "nonpositive_affinity": 10,
+    "triple_docking_pass": 5,
+    "triple_docking_fail": 5,
+    "triple_pass_ids": [
+      "REINVX_081",
+      "REINVX_035",
+      "REINVX_096",
+      "REINVX_173",
+      "REINVX_140"
+    ],
+    "triple_fail_ids": [
+      "REINVX_128",
+      "REINVX_136",
+      "REINVX_125",
+      "REINVX_043",
+      "REINVX_029"
+    ],
+    "thresholds": {
+      "affinity_max": -6.0,
+      "cnn_pose_min": 0.7,
+      "cnn_affinity_min": 6.0
+    },
+    "scope": "10/10 ADMET-pass molecules completed reevaluation; only 5/10 pass the same three docking thresholds. No original 927-molecule percentile admission test is claimed for generated molecules."
+  },
+  "structures": {
+    "CHEMBL5314241": {
+      "smiles": "COc1cnc(CN2CC3CN(C4CCCC4)CC3(C(=O)O)C2)cc1O",
+      "murcko_heavy_atoms": 20,
+      "carboxylic_acid": true,
+      "cyclohexanone": false
+    },
+    "CHEMBL358058": {
+      "smiles": "C=C[C@]1(O)C[C@@H]2C[C@H]1[C@H]1CC(=C3CCC(=O)CC3)C[C@@H]21",
+      "murcko_heavy_atoms": 17,
+      "carboxylic_acid": false,
+      "cyclohexanone": true
+    },
+    "CHEMBL142221": {
+      "smiles": "C=C[C@@]1(O)C[C@H]2C[C@@H]1[C@@H]1CC(=C3CCC(=O)CC3)C[C@H]21",
+      "murcko_heavy_atoms": 17,
+      "carboxylic_acid": false,
+      "cyclohexanone": true
+    },
+    "CHEMBL184599": {
+      "smiles": "N#CC1CC=NN1C(=O)CNC12CC3CC(CC(O)(C3)C1)C2",
+      "murcko_heavy_atoms": 19,
+      "carboxylic_acid": false,
+      "cyclohexanone": false
+    },
+    "CHEMBL1077087": {
+      "smiles": "CC1=C[C@@H]2[C@@H](C(C)CO)CC=C(C(=O)O)[C@@H]2CC1",
+      "murcko_heavy_atoms": 10,
+      "carboxylic_acid": true,
+      "cyclohexanone": false
+    }
+  },
+  "enantiomer_pair_confirmed": true,
+  "final5_percentiles": {
+    "minimum": 0.6094929881337648,
+    "maximum": 0.9282632146709816,
+    "display_min": "0.61",
+    "display_max": "0.93"
+  },
+  "figure3": {
+    "blue_nonfinal_top30": 25,
+    "final_stars": 5,
+    "vertical_percentile_line": 0.7,
+    "horizontal_percentile_line": false,
+    "y_axis": "raw MoLFormer cosine similarity"
+  },
+  "figure8": {
+    "panel_a": [
+      "QED",
+      "HIA_Hou",
+      "Bioavailability_Ma",
+      "DILI",
+      "hERG",
+      "AMES",
+      "ClinTox"
+    ],
+    "panel_b": [
+      "Solubility_AqSolDB",
+      "hERG"
+    ],
+    "semantics": "QED is a computed descriptor; solubility is an ADMET-AI prediction in logS, not an experimental measurement."
+  },
+  "contact_min_heavy_atom_angstrom": {
+    "PIOGLITAZONE_CTRL": {
+      "GLU259": 6.232,
+      "ARG280": 4.709,
+      "CYS285": 3.206,
+      "SER289": 2.575,
+      "TYR327": 2.71,
+      "LEU330": 3.324,
+      "ILE341": 3.502,
+      "SER342": 5.933,
+      "HIS449": 2.827,
+      "TYR473": 2.913
+    },
+    "CHEMBL5314241": {
+      "GLU259": 7.003,
+      "ARG280": 5.265,
+      "CYS285": 3.208,
+      "SER289": 2.982,
+      "TYR327": 2.837,
+      "LEU330": 3.206,
+      "ILE341": 2.908,
+      "SER342": 3.901,
+      "HIS449": 3.372,
+      "TYR473": 4.486
+    },
+    "CHEMBL358058": {
+      "GLU259": 3.283,
+      "ARG280": 2.986,
+      "CYS285": 3.423,
+      "SER289": 6.497,
+      "TYR327": 7.46,
+      "LEU330": 3.173,
+      "ILE341": 3.505,
+      "SER342": 4.957,
+      "HIS449": 10.139,
+      "TYR473": 12.011
+    },
+    "CHEMBL142221": {
+      "GLU259": 3.449,
+      "ARG280": 4.14,
+      "CYS285": 3.366,
+      "SER289": 6.457,
+      "TYR327": 7.689,
+      "LEU330": 2.977,
+      "ILE341": 3.262,
+      "SER342": 3.401,
+      "HIS449": 10.508,
+      "TYR473": 12.35
+    },
+    "CHEMBL184599": {
+      "GLU259": 3.783,
+      "ARG280": 3.829,
+      "CYS285": 3.549,
+      "SER289": 6.489,
+      "TYR327": 7.866,
+      "LEU330": 3.786,
+      "ILE341": 3.204,
+      "SER342": 2.885,
+      "HIS449": 10.073,
+      "TYR473": 11.975
+    },
+    "CHEMBL1077087": {
+      "GLU259": 3.73,
+      "ARG280": 3.558,
+      "CYS285": 3.478,
+      "SER289": 7.678,
+      "TYR327": 10.27,
+      "LEU330": 6.948,
+      "ILE341": 3.519,
+      "SER342": 2.773,
+      "HIS449": 10.789,
+      "TYR473": 13.316
+    }
+  },
+  "gck_uniprot": "P35557",
+  "gck_source": "https://www.uniprot.org/uniprotkb/P35557",
+  "mol2mol_source": "https://github.com/MolecularAI/REINVENT4",
+  "interpretation_limit": "A contact distance alone does not establish hydrogen bonding, agonism, or retained binding mode."
+}

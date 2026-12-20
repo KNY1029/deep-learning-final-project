@@ -1,7 +1,7 @@
 # Deep Learning Final Project — 제2형 당뇨병(PPARG) 다단계 딥러닝 가상 스크리닝 및 화학 공간 확장
 
 **AI딥러닝 기초 (2026-2)** 기말 프로젝트 최종 제출 저장소입니다.  
-ChEMBL 37 대규모 화합물 라이브러리(`2,897,819`개)에서 **제2형 당뇨병(`MONDO_0005148`) 표적 단백질 `PPARG` (`UniProt P37231`; 주 구조 `PDB 5Y2O` `1.801 Å`, 교차 검증 구조 `PDB 2XKW` `2.02 Å`)**에 대해 **4종 아키텍처 7개 모델**(`ADMET-AI` → `Tox21 GNN 3종: GCN/GAT/AttentiveFP` + `IBM MoLFormer-XL` 백분위 합의 → `GNINA v1.3.3` GPU 3D 도킹·교차 검증 → `REINVENT4 Mol2Mol` 확장 및 풀 파이프라인 순환 검증)을 적용한 재현 가능한 연구 산출물과 `Solar Pro 4` 보고서 작성 스킬을 관리합니다.
+ChEMBL 37 대규모 화합물 라이브러리(`2,897,819`개)에서 **제2형 당뇨병(`MONDO_0005148`) 표적 단백질 `PPARG` (`UniProt P37231`; 주 구조 `PDB 5Y2O` `1.801 Å`, 교차 검증 구조 `PDB 2XKW` `2.02 Å`)**에 대해 **선별·평가 6개 모델과 생성 1개 모델(총 7개)**(`ADMET-AI` → `Tox21 GNN 3종: GCN/GAT/AttentiveFP` + `IBM MoLFormer-XL` 백분위 합의 → `GNINA v1.3.3` GPU 3D 도킹·교차 검증 → `REINVENT4 Mol2Mol` 확장 및 풀 파이프라인 순환 검증)을 적용한 재현 가능한 연구 산출물과 `Solar Pro 4` 보고서 작성 스킬을 관리합니다.
 
 ---
 
@@ -12,7 +12,7 @@ ChEMBL 37 대규모 화합물 라이브러리(`2,897,819`개)에서 **제2형 �
 | `experiment/` | 단계별 정량 데이터, 3D 도킹 포즈, 10종 고해상도 그림, 검증된 참고문헌 및 시행착오 로그 | `target_selection.json`, `references_verified.json`, `attempt_log.md`, `counts.csv`, `audit.csv`, `failed_admet_rows.csv`, `step3~6_*.csv`, `figures/` (`fig1_*.png`–`fig10_*.png`, `py3Dmol` 3D 포즈 및 Murcko 골격 강조 포함), `docking/`, `pdb/` |
 | `scripts/` | 전처리·추론·도킹·확장·10종 시각화·보고서 빌드 및 22-Point 자동 검증 스크립트 | `step3_filter_admet_scaffold.py`, `step4a`–`4c`, `step5a`–`5c`, `step6`–`6e`, `step7_generate_figures.py`, `step8_generate_report_solar_pro4.py`, `build_final_docx.py`, `audit_report_quality.py` (`--selftest`), `verify_pipeline_all.py`, `check_numbers.py`, `verify_citations.py`, `verify_skill_numbers.py` |
 | `skill/` | `Solar Pro 4` 주 재현 스킬 및 4종 동봉 보조 스킬 | `skill/screening-report/SKILL.md` + 동봉 `scientific-visualization`, `scientific-writing`, `humanizer`, `docx` |
-| `report/` | `Solar Pro 4` 작성 한국어 최종 보고서 (`18쪽`, `<= 20쪽`, 본문 `11.0pt` 고정) | `final.docx`, `final.pdf`, `final_report_solar_pro4.md` |
+| `report/` | `Solar Pro 4` 작성 한국어 최종 보고서 (`19쪽`, `<= 20쪽`, 본문 `11.0pt` 고정) | `final.docx`, `final.pdf`, `final_report_solar_pro4.md` |
 | `docs/` | 프로젝트 체크리스트, 운영 런북, 핸드오프 문서 | `deep-learning_FINAL_PROJECT_CHECKLIST.md`, `deep-learning_OPERATIONS_RUNBOOK.md`, `deep-learning_PROJECT_HANDOFF_AND_GUIDE.md` |
 | `opencode.json` | OpenCode / Omx 로컬 스킬 경로 설정 | `{"skills": {"paths": ["./skill"]}}` |
 | `기말고사_공지_원문.md` / `.docx` | LMS 공식 기말 프로젝트 공지 원문 | 본문 `11pt` 고정, `<= 20쪽`, 필수 평가 항목 및 배점 기준 |
@@ -37,7 +37,10 @@ python scripts/audit_report_quality.py
 python scripts/check_numbers.py --report report/final.docx --data . --ignore-small-ints
 python scripts/verify_citations.py --report report/final.docx
 python scripts/verify_skill_numbers.py
+python scripts/verify_report_semantics.py
 ```
+
+외부 검토에서 확인한 구조·예측값·도킹 통과 수·본문–그림 해석 오류의 근거와 수정 내역은 [`docs/external_review_corrections.md`](docs/external_review_corrections.md)에 기록했습니다. Gate 16은 `verify_report_semantics.py`를 실행해 도킹 재평가 완료와 필터 통과를 구분하고, 저장된 SMILES·CSV·도킹 포즈에서 재계산한 근거와 보고서 서술을 대조합니다.
 
 ---
 

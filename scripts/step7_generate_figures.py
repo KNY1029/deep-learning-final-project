@@ -108,7 +108,7 @@ def make_fig1_funnel():
     ax0.set_xlim(0, 10)
     ax0.set_ylim(0, 10)
     ax0.axis("off")
-    ax0.set_title("(a) 4-Architecture 7-Model Workflow", fontweight="bold", fontsize=10)
+    ax0.set_title("(a) 6 Screening/Evaluation Models + 1 Generator", fontweight="bold", fontsize=10)
 
     boxes = [
         (8.55, "#F1F5F9", "#475569", "1. Target & Wild-Type 3D Structures", "T2DM (MONDO_0005148) -> PPARG (P37231) | PDB 5Y2O (1.80 Å) & 2XKW"),
@@ -515,7 +515,8 @@ def make_fig5_docking_metrics():
     axes[0].set_xticklabels(cd_df["chembl_id"], rotation=35, ha="right", fontsize=8.8, fontweight="bold")
     axes[0].set_ylabel("-Vina Affinity (kcal/mol, higher = stronger)", fontweight="bold")
     axes[0].set_title("(a) Cross-Docking Consistency: 5Y2O vs. 2XKW", fontweight="bold")
-    axes[0].legend(fontsize=9.0, frameon=True, facecolor="white")
+    axes[0].set_ylim(0, max((-cd_df["gnina_affinity_kcal"]).max(), (-cd_df["aff_2xkw_kcal"]).max()) * 1.55)
+    axes[0].legend(fontsize=8.3, loc="upper right", frameon=False)
     axes[0].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[0])
 
@@ -530,12 +531,13 @@ def make_fig5_docking_metrics():
     axes[1].set_xticklabels(plot_df["chembl_id"], rotation=35, ha="right", fontsize=8.8, fontweight="bold")
     axes[1].set_ylabel("GNINA 3D CNN Metric", fontweight="bold")
     axes[1].set_title("(b) 5Y2O 3D CNN Affinity & Pose Scores", fontweight="bold")
-    axes[1].legend(fontsize=9.0, frameon=True, facecolor="white")
+    axes[1].set_ylim(0, max(plot_df["gnina_cnn_affinity"].max(), (plot_df["gnina_cnn_pose_score"] * 10).max()) * 1.40)
+    axes[1].legend(fontsize=8.3, loc="upper right", frameon=False)
     axes[1].grid(axis="y", linestyle="--", alpha=0.35)
     despine(axes[1])
 
     handles = [Patch(facecolor=v, edgecolor="#222222", label=k) for k, v in color_map.items()]
-    fig.legend(handles=handles, loc="outside upper center", ncol=2, fontsize=8.4, frameon=False)
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, fontsize=8.4, frameon=False)
 
     plt.savefig(os.path.join(FIG_DIR, "fig5_gnina_docking_comparison.png"), dpi=300, facecolor="white")
     plt.close()
@@ -672,8 +674,8 @@ def make_fig8_admet_profile():
     ax0.axhline(0.2, color=OI["vermilion"], linestyle="--", linewidth=1.0, label="Toxicity Max Cutoff (0.20)")
     ax0.set_xticks(x)
     ax0.set_xticklabels(labels, fontweight="bold", fontsize=8.0)
-    ax0.set_ylabel("ADMET-AI Predicted Score / Probability", fontweight="bold")
-    ax0.set_title("(a) 7-Endpoint ADMET Profile of Final 5 Hits", fontweight="bold")
+    ax0.set_ylabel("Computed QED / ADMET-AI Predicted Probability", fontweight="bold")
+    ax0.set_title("(a) Computed QED + 6 ADMET Predictions of Final 5", fontweight="bold")
     ax0.set_ylim(0, 1.15)
     ax0.legend(ncol=2, fontsize=7.4, loc="upper right", frameon=True, facecolor="white")
     ax0.grid(axis="y", linestyle=":", alpha=0.4)
